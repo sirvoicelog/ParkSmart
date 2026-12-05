@@ -21,7 +21,7 @@ from datetime import datetime
 from functools import lru_cache
 from typing import Any
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 import server.geocache as geocache
@@ -115,6 +115,12 @@ def _geocode(address: str) -> tuple[float, float]:
 # --------------------------------------------------------------------------
 # Endpoints
 # --------------------------------------------------------------------------
+@app.get("/")
+def index():
+    """Serve the web page from the Pi itself, so the page and the API share one origin."""
+    return send_from_directory(os.path.join(os.path.dirname(os.path.abspath(__file__)), "static"), "parksmart.html")
+
+
 @app.get("/api/health")
 def health():
     return jsonify(ok=True, lots=len(geocache.load_geocache()), sensors=list(sensors.SENSOR_NODES))
@@ -127,7 +133,7 @@ def suggestions():
             origin = _geocode(request.args["address"].strip())
         except geocache.NoResultError:
             raise ApiError("address not found", 404) from None
-        except geocache.GeocodeError as exc:
+        except (geocache.GeocodeError, ValueError) as exc:
             raise ApiError(f"geocoding failed: {exc}", 502) from None
     else:
         origin = (_num("lat", -90, 90), _num("lon", -180, 180))
