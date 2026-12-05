@@ -5,7 +5,7 @@ import csv
 from pathlib import Path
 import re
 
-from data_structs import (
+from server.data_structs import (
     AddressStruct,
     CarIdStruct,
     DataStruct,

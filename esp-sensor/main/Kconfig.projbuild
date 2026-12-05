@@ -1,0 +1,23 @@
+menu "ParkSmart fake sensor"
+
+    config PS_WIFI_SSID
+        string "Wi-Fi SSID (the Pi's network)"
+        default "myssid"
+
+    config PS_WIFI_PASSWORD
+        string "Wi-Fi password (empty = open network)"
+        default ""
+
+    config PS_CAPACITY
+        int "Lot capacity"
+        default 646
+
+    config PS_START_OCCUPIED
+        int "Cars inside at boot"
+        default 200
+
+    config PS_TICK_S
+        int "Seconds between simulated arrivals/departures"
+        default 3
+
+endmenu

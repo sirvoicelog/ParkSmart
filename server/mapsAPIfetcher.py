@@ -5,7 +5,7 @@ import re
 from typing import Any
 import requests
 
-from data_structs import (
+from server.data_structs import (
     AddressStruct,
     CODE_TO_DIRECTION,
     CODE_TO_SUFFIX,
@@ -17,12 +17,10 @@ from data_structs import (
     SUFFIX_TO_CODE,
 )
 
-__all__ = ["get_near_lots"]
-
-_TEXT_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
+TEXT_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
 
 
-class _GooglePlacesFetchError(RuntimeError):
+class GooglePlacesFetchError(RuntimeError):
     """Raised when the Google Places API request fails or returns an invalid payload."""
 
 
@@ -86,7 +84,7 @@ def get_near_lots(
     api_key: str | None = None,
     timeout_s: float = 10.0,
 ) -> list[AddressStruct]:
-    """Fetch nearby Toronto parking lots ranked by distance as AddressStruct items."""
+    """Fetch nearby Toronto parking lots from Google Places and return AddressStruct items."""
     if num_lots <= 0:
         return []
 
@@ -103,13 +101,12 @@ def get_near_lots(
         "textQuery": _build_toronto_query(address),
         "includedType": "parking",
         "strictTypeFiltering": True,
-        "rankPreference": "DISTANCE",
         "maxResultCount": min(int(num_lots), 20),
     }
 
     try:
         response = requests.post(
-            _TEXT_SEARCH_URL,
+            TEXT_SEARCH_URL,
             json=payload,
             headers=headers,
             timeout=timeout_s,
@@ -119,12 +116,12 @@ def get_near_lots(
         detail = ""
         if exc.response is not None:
             detail = f" ({exc.response.status_code}: {exc.response.text})"
-        raise _GooglePlacesFetchError(f"Google Places searchText failed{detail}") from exc
+        raise GooglePlacesFetchError(f"Google Places searchText failed{detail}") from exc
 
     data = response.json()
     places = data.get("places", [])
     if not isinstance(places, list):
-        raise _GooglePlacesFetchError("Unexpected response format: 'places' is not a list.")
+        raise GooglePlacesFetchError("Unexpected response format: 'places' is not a list.")
 
     results: list[AddressStruct] = []
     for place in places[:num_lots]:
@@ -132,3 +129,16 @@ def get_near_lots(
         if formatted:
             results.append(_parse_formatted_address(formatted))
     return results
+
+
+if __name__ == "__main__":
+    # Example using Car Park #1: 20 Charles St E, Toronto
+    target = AddressStruct(
+        street_num=20,
+        street_name="Charles",
+        street_type=0,  # SUFFIX_ST
+        street_dir=2,   # DIR_E
+    )
+    nearby = get_near_lots(target, 5)
+    for item in nearby:
+        print(item)

@@ -24,9 +24,9 @@ from typing import Any
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-import geocache
-import sensors
-import sim
+import server.geocache as geocache
+import server.sensors as sensors
+import server.sim as sim
 
 app = Flask(__name__)
 
