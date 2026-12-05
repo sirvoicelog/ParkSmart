@@ -24,9 +24,9 @@ from typing import Any
 from flask import Flask, jsonify, request
 from werkzeug.exceptions import HTTPException
 
-import geocache
-import sensors
-import sim
+import server.geocache as geocache
+import server.sensors as sensors
+import server.sim as sim
 
 app = Flask(__name__)
 
@@ -181,4 +181,4 @@ def lot_led(park_num: int):
 
 if __name__ == "__main__":
     # 0.0.0.0 so other devices on the Pi's network (boards, your Mac, a phone) can reach it.
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=os.getenv("FLASK_DEBUG") == "1")
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=os.getenv("FLASK_DEBUG") == "1")the

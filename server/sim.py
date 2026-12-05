@@ -27,11 +27,11 @@ from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-import geocache
-import sensors
-from daily_curve import occupancy_fraction, peak_fraction
-from data_structs import AddressStruct, DEFAULT_COLUMNS
-from geocache import GeoEntry
+import server.geocache as geocache
+import server.sensors as sensors
+from server.daily_curve import occupancy_fraction, peak_fraction
+from server.data_structs import AddressStruct, DEFAULT_COLUMNS
+from server.geocache import GeoEntry
 
 BASE_DIR = Path(__file__).resolve().parent
 VALIDATED_CSV = BASE_DIR / "validated_data.csv"

@@ -35,8 +35,8 @@ from functools import lru_cache
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-import geocache
-from daily_curve import occupancy_fraction, peak_fraction
+import server.geocache as geocache
+from server.daily_curve import occupancy_fraction, peak_fraction
 
 try:
     LOCAL_TZ = ZoneInfo("America/Toronto")
@@ -60,7 +60,7 @@ def _rng(park_num: int, *parts: Any) -> random.Random:
 @lru_cache(maxsize=None)
 def _lot_params(park_num: int, quarter: int) -> tuple[int, float]:
     """(capacity, peak fraction 0-1) for this lot in this quarter, from history."""
-    import sim                                   # lazy: sim imports sensors imports us
+    import server.sim as sim                                   # lazy: sim imports sensors imports us
 
     capacity = None
     entry = geocache.load_geocache().get(park_num)
@@ -125,7 +125,7 @@ def fake_status(park_num: int, when: datetime | None = None) -> dict[str, Any]:
 
 def fake_reading(park_num: int, when: datetime | None = None, *, lot_id: str | None = None):
     """Same as fake_status() but already parsed into a sensors.SensorReading."""
-    import sensors                               # lazy: sensors imports us
+    import server.sensors as sensors                               # lazy: sensors imports us
 
     when = _aware(when)
     if lot_id is None:

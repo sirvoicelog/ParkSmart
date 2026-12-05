@@ -29,7 +29,7 @@ from typing import Any
 
 import requests
 
-from data_structs import (
+from server.data_structs import (
     AddressStruct,
     CODE_TO_DIRECTION,
     CODE_TO_SUFFIX,

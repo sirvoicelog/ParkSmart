@@ -187,7 +187,7 @@ def fetch_reading(lot_id: str, *, timeout_s: float = DEFAULT_TIMEOUT_S) -> Senso
         return None
     try:
         if node.is_fake:
-            import fakesensor                      # lazy: fakesensor imports sensors
+            import server.fakesensor as fakesensor                      # lazy: fakesensor imports sensors
             reading = parse_payload(lot_id, fakesensor.fake_status(node.park_num))
         else:
             resp = requests.get(node.url, timeout=timeout_s)
