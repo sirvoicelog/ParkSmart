@@ -194,7 +194,7 @@ class LotRecommendation:
 DRIVE_KMH = 20.0                 # downtown average speed
 DETOUR_FACTOR = 1.3              # road distance / straight-line distance
 DEFAULT_DRIVE_MIN = 10.0         # drive time when the client gave no start point (equal for every lot, so it never changes the ranking)
-WALK_KMH = 4.8                   # walking speed, lot -> destination
+WALK_KMH = 48                   # walking speed, lot -> destination
 WALK_DETOUR = 1.25               # walking route / straight-line distance
 WALK_WEIGHT = 1.0                # how many minutes of driving/searching one minute of walking is worth (raise it for people who hate walking)
 LIVE_TAU_MIN = 90.0              # live weight = exp(-(horizon / tau)^2): 0.97 at 15 min, 0.64 at 1 h, 0.37 at 90 min, 0.02 at 3 h
