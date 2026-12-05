@@ -1,5 +1,23 @@
-CONFIG_PS_WIFI_SSID="ParkSmart"
-CONFIG_PS_WIFI_PASSWORD="parksmart123"
-CONFIG_PS_CAPACITY=646
-CONFIG_PS_START_OCCUPIED=200
-CONFIG_PS_TICK_S=3
+menu "ParkSmart Configuration"
+
+config PS_WIFI_SSID
+    string "Wi-Fi SSID"
+    default "ParkSmart"
+
+config PS_WIFI_PASSWORD
+    string "Wi-Fi Password"
+    default "parksmart123"
+
+config PS_CAPACITY
+    int "Parking Lot Capacity"
+    default 646
+
+config PS_START_OCCUPIED
+    int "Initial Occupied Spaces"
+    default 200
+
+config PS_TICK_S
+    int "Tick Interval (seconds)"
+    default 3
+
+endmenu
