@@ -6,7 +6,7 @@
         3. per lot, gather the inputs:
              history   7 quarters of peak occupancy    (validated_data.csv)
              realtime  ask the lot's board over HTTP   (sensors.fetch_reading_by_park_num)
-        4. hand each lot's inputs to calculate()       <- the empty function, fill this in
+        4. hand each lot's inputs to calculate()
         5. return a list of LotRecommendation, best first
 
 Try it:
@@ -20,6 +20,7 @@ import argparse
 import csv
 import math
 import re
+import statistics
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -184,31 +185,82 @@ class LotRecommendation:
 # Tunables -----------------------------------------------------------------
 DRIVE_KMH = 20.0                 # downtown average speed
 DETOUR_FACTOR = 1.3              # road distance / straight-line distance
-LIVE_TAU_MIN = 120.0             # live weight = exp(-horizon / tau): 0.88 at 15 min, 0.5 at ~83 min, 0.14 at 4 h
+LIVE_TAU_MIN = 90.0              # live weight = exp(-(horizon / tau)^2): 0.97 at 15 min, 0.64 at 1 h, 0.37 at 90 min, 0.02 at 3 h
 DEGRADED_LIVE_FACTOR = 0.5       # a board reporting "degraded" counts half
 FLOW_WINDOW_MIN = 15.0           # observed arrival/departure rates are trusted this far ahead
+FLOW_TRUST = 0.5                 # observed net flow is noisy: use half of it, half of the daily curve
 LIVE_SOURCE_W = 0.75             # weight >= this -> source "live_sensor"; below MIN_BLEND_W -> "historical"
 MIN_BLEND_W = 0.10
-GREEN_P, AMBER_P = 0.80, 0.40    # p_space_available thresholds for the LED colour
-SEARCH_PENALTY_MIN = 12.0        # minutes lost if the lot turns out to be full (circle, go elsewhere)
+
+# "Full" really means "nearly full": the last few spaces are blocked, reserved, or hard to find.
+RESERVE_MIN_SPACES = 2           # never count the last 2 spaces ...
+RESERVE_FRACTION = 0.04          # ... or the last 4% of a big lot (whichever is more)
+
+# How wrong can an estimate be? (used to turn "expected cars" into a probability)
+HIST_REL_NOISE = 0.15            # day-to-day wobble of a lot, as a fraction of its expected cars
+HIST_MAX_CV = 0.40               # cap on the extra spread measured from the lot's own quarters
+LIVE_MIN_SIGMA = 1.5             # even a live count is only good to +/- a couple of cars
+LIVE_SIGMA_FRACTION = 0.03       # ... or 3% of capacity, whichever is more
+LIVE_SIGMA_PER_SQRT_MIN = 0.5    # more cars of uncertainty the further ahead we look
+
+GREEN_P, AMBER_P = 0.85, 0.50    # p_space_available thresholds for the LED colour
 TREND_BAND = 0.03                # change in occupancy (fraction of capacity) before "filling"/"emptying"
+
+# Score = expected minutes lost (lower is better)
+SEARCH_PENALTY_MIN = 12.0        # minutes lost if the lot turns out to be full (circle, go elsewhere)
+CRUISE_K = 8.0                   # minutes spent hunting for a space ~ CRUISE_K / usable free spaces ...
+CRUISE_MAX_MIN = 8.0             # ... but never more than this
+UNSURE_PENALTY_MIN = 2.0         # small penalty for low confidence, so a trusted lot wins a tie
 
 
 def _normal_cdf(x: float) -> float:
     return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
 
 
+def _reserved_spaces(capacity: int) -> int:
+    """Spaces we don't count as available (the last few are never really free)."""
+    return min(max(RESERVE_MIN_SPACES, round(capacity * RESERVE_FRACTION)), capacity - 1)
+
+
+def _history_spread(hist: LotHistory | None) -> float:
+    """How much this lot's peak % changes from quarter to quarter, as a fraction of its mean (0 = never)."""
+    if hist is None or len(hist.valid_records) < 3:
+        return 0.0
+    values = [r.peak_pct for r in hist.valid_records]
+    mean = sum(values) / len(values)
+    if mean <= 0:
+        return 0.0
+    return min(statistics.pstdev(values) / mean, HIST_MAX_CV)
+
+
+def _history_sigma(expected_cars: float, spread: float) -> float:
+    """+/- cars when all we have is the historical average."""
+    relative = math.sqrt(HIST_REL_NOISE ** 2 + spread ** 2)
+    return max(1.5, expected_cars * relative + 0.5 * math.sqrt(max(expected_cars, 0.0)))
+
+
+def _live_sigma(capacity: int, minutes_ahead: float) -> float:
+    """+/- cars when we have a fresh live count (grows the further ahead we look)."""
+    return max(LIVE_MIN_SIGMA, LIVE_SIGMA_FRACTION * capacity) + LIVE_SIGMA_PER_SQRT_MIN * math.sqrt(minutes_ahead)
+
+
 def calculate(ctx: LotContext) -> LotRecommendation:
     """Turn one lot's inputs into a suggestion.
 
-    Live sensor data is precise about *now*, history is only an average, so a fresh reading
-    is the anchor: occupancy at arrival = live count + expected change until then, and that
-    live-anchored estimate is weighted by exp(-horizon / LIVE_TAU_MIN) against the purely
-    historical one. A far-off time is therefore effectively historical.
+    Steps:
+      1. Work out the drive time and the moment the car actually arrives.
+      2. Estimate cars in the lot at arrival two ways:
+           history = quarterly peak x time-of-day curve
+           live    = the sensor's count now + the expected change until arrival
+         A fresh reading is precise about *now*, so the live number gets weight
+         exp(-(minutes_ahead / LIVE_TAU_MIN)^2); a far-off time is effectively historical.
+      3. Turn "expected cars +/- uncertainty" into the chance of a usable space.
+         The last few spaces don't count (see RESERVE_*), so a 95%-full lot is not "green".
+      4. Score = drive time + time spent hunting + the expected cost of finding it full.
     """
     lot, hist, reading = ctx.lot, ctx.history, ctx.realtime.reading
 
-    # Capacity: a board's own count beats the CSV.
+    # --- capacity: a board's own count beats the CSV ----------------------------------
     live_ok = reading is not None and reading.is_fresh(ctx.now.timestamp())
     capacity = (reading.capacity if reading else None) or lot.spaces or (hist.capacity if hist else None)
     if not capacity:
@@ -216,58 +268,73 @@ def calculate(ctx: LotContext) -> LotRecommendation:
             park_num=lot.park_num, address=lot.address, lat=lot.lat, lon=lot.lon,
             distance_m=ctx.distance_m, total_spaces=None, when=ctx.when,
             reason="no capacity known for this lot")
+    reserved = _reserved_spaces(capacity)
+    usable = capacity - reserved                     # spaces a driver can realistically get
 
-    # Drive time and the moment the car actually arrives.
+    # --- 1. drive time and arrival ------------------------------------------------------
     eta_min = max(1.0, ctx.distance_m * DETOUR_FACTOR / 1000.0 / DRIVE_KMH * 60.0)
     # A client-sent arrival time is used as is; with none, assume the person leaves now and drives.
     arrival = max(ctx.when, ctx.now) if ctx.when_given else ctx.now + timedelta(minutes=eta_min)
     h = max((arrival - ctx.now).total_seconds() / 60.0, 0.0)        # minutes until arrival
 
-    # Historical estimate: quarterly peak x time-of-day shape.
+    # --- 2a. historical estimate --------------------------------------------------------
     def hist_occ(t: datetime) -> float:
         q = (t.month - 1) // 3 + 1
         return capacity * occupancy_fraction(peak_fraction(hist, q), t)
 
     have_hist = hist is not None and bool(hist.valid_records)
-    hist_arrival = hist_occ(arrival)
     hist_now = hist_occ(ctx.now)
+    hist_arrival = hist_occ(arrival)
+    hist_sigma = _history_sigma(hist_arrival, _history_spread(hist))
 
+    # --- 2b. live estimate (only if the sensor answered recently) ------------------------
     offset = 0.0
     if live_ok:
         occ_now = float(reading.occupied)
-        # Change between now and arrival: observed net flow for the first stretch, curve after that.
+        near = min(h, FLOW_WINDOW_MIN)                               # minutes where observed flow is trusted
+        curve_change = hist_occ(ctx.now + timedelta(minutes=near)) - hist_now
         flow = ctx.realtime.flow_per_min
-        near = min(h, FLOW_WINDOW_MIN)
         if flow is not None:
-            delta = (flow[0] - flow[1]) * near
+            observed_change = (flow[0] - flow[1]) * near
+            delta = FLOW_TRUST * observed_change + (1.0 - FLOW_TRUST) * curve_change
         else:
-            delta = hist_occ(ctx.now + timedelta(minutes=near)) - hist_now
-        if h > near:
-            delta += hist_occ(arrival) - hist_occ(ctx.now + timedelta(minutes=near))
-        live_arrival = min(max(occ_now + delta, 0.0), capacity)
+            delta = curve_change
+        if h > near:                                                 # after that, follow the daily curve
+            delta += hist_arrival - hist_occ(ctx.now + timedelta(minutes=near))
+        live_arrival = min(max(occ_now + delta, 0.0), float(capacity))
         offset = live_arrival - occ_now
 
-        w = math.exp(-h / LIVE_TAU_MIN)
+        w = math.exp(-(h / LIVE_TAU_MIN) ** 2)          # stays near 1 for a short drive, then drops off
         if reading.status == "degraded":
             w *= DEGRADED_LIVE_FACTOR
         occ_arrival = w * live_arrival + (1.0 - w) * hist_arrival
+        # Variances mix, not sigmas: a half-live estimate is not half as unsure as pure history.
+        sigma = math.sqrt(w * _live_sigma(capacity, h) ** 2 + (1.0 - w) * hist_sigma ** 2)
         source = "live_sensor" if w >= LIVE_SOURCE_W else "blended" if w >= MIN_BLEND_W else "historical"
         data_age = max(reading.age_s(ctx.now.timestamp()), 0.0)
     else:
-        occ_now, occ_arrival, w, source, data_age = hist_now, hist_arrival, 0.0, "historical", None
+        occ_now, occ_arrival, w, sigma = hist_now, hist_arrival, 0.0, hist_sigma
+        source, data_age = "historical", None
 
     occ_arrival = min(max(occ_arrival, 0.0), float(capacity))
     est_free_now = max(round(capacity - occ_now), 0)
     est_free_at_arrival = max(round(capacity - occ_arrival), 0)
 
-    # Chance of at least one free space: normal error around the estimate, wider when it is mostly history.
-    sigma = max(1.5, capacity * (0.03 + 0.17 * (1.0 - w)))
-    p_space = _normal_cdf((capacity - 0.5 - occ_arrival) / sigma)
+    # --- 3. chance of a usable space, trend, confidence ----------------------------------
+    p_space = _normal_cdf((usable - 0.5 - occ_arrival) / sigma)
+    usable_free = max(usable - occ_arrival, 0.0)                    # expected usable spaces left
 
-    change = (occ_arrival - occ_now) / capacity
+    # Trend = what is happening around the time we arrive. Soon: compare with the count now.
+    # Far ahead "now" is irrelevant, so look at the daily curve half an hour either side of arrival.
+    if h <= FLOW_WINDOW_MIN:
+        change = (occ_arrival - occ_now) / capacity
+    else:
+        change = (hist_occ(arrival + timedelta(minutes=30)) - hist_occ(arrival - timedelta(minutes=30))) / capacity
     trend = "filling" if change > TREND_BAND else "emptying" if change < -TREND_BAND else "steady"
 
+    # Confidence: live data is worth more, and a small sigma relative to the lot is worth more.
     hist_conf = 0.15 if not have_hist else min(0.25 + 0.04 * len(hist.valid_records), 0.55)
+    hist_conf *= 1.0 - min(_history_spread(hist), 0.3)              # a lot that swings a lot is less predictable
     confidence = w * 0.95 + (1.0 - w) * hist_conf
 
     if not live_ok and not have_hist:
@@ -275,11 +342,21 @@ def calculate(ctx: LotContext) -> LotRecommendation:
     else:
         status = "GREEN" if p_space >= GREEN_P else "AMBER" if p_space >= AMBER_P else "RED"
 
-    score = eta_min + (1.0 - p_space) * SEARCH_PENALTY_MIN
+    # --- 4. score: expected minutes lost --------------------------------------------------
+    cruise_min = min(CRUISE_MAX_MIN, CRUISE_K / max(usable_free, 1.0))
+    score = (eta_min
+             + cruise_min
+             + (1.0 - p_space) * SEARCH_PENALTY_MIN
+             + (1.0 - confidence) * UNSURE_PENALTY_MIN)
+    if not live_ok and not have_hist:
+        score += SEARCH_PENALTY_MIN        # knowing nothing about a lot is a gamble: rank it last
 
-    if live_ok:
+    # --- why ---------------------------------------------------------------------------
+    if live_ok and w >= MIN_BLEND_W:
         reason = (f"live {reading.occupied}/{capacity} full ({data_age:.0f}s old), expected {offset:+.0f} cars "
                   f"by arrival in {h:.0f} min, {w:.0%} weight on live")
+    elif live_ok:
+        reason = f"arrival is {h / 60:.0f} h away, too far for the live count to matter; using history"
     elif reading is not None:
         reason = "sensor reading is stale or offline; using history"
     elif ctx.realtime.sensor_expected:
@@ -288,6 +365,8 @@ def calculate(ctx: LotContext) -> LotRecommendation:
         reason = "no sensor at this lot; using history"
     if not have_hist and not live_ok:
         reason = "no history or live data for this lot"
+    else:
+        reason += f"; ~{usable_free:.0f} usable spaces left at arrival (+/-{sigma:.0f})"
 
     return LotRecommendation(
         park_num=lot.park_num, address=lot.address, lat=lot.lat, lon=lot.lon,
