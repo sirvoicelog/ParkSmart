@@ -54,7 +54,9 @@ ADDRESS_OVERRIDES: dict[int, str] = {
     42: "91 Via Italia",
     107: "251 MacPherson Ave",
     187: "116 Winners Circle",
+    216: "205 McCaul St",       # source has "Mc Caul"
     304: "9 Wellesley St W",
+    508: "128 Eighth St",      # source has "Eight St"
     602: "1503 Bayview Ave",
 }
 
@@ -275,16 +277,29 @@ def geocode_query(query: str, *, api_key: str | None = None, backend: str = DEFA
     return fn(query, api_key=key, timeout_s=timeout_s)
 
 
-def geocode_address(address: AddressStruct, *, api_key: str | None = None,
-                    backend: str = DEFAULT_BACKEND) -> tuple[float, float]:
-    """Geocode a *user-entered* address (the one live lookup the app still needs)."""
-    text = _address_string(
-        address.street_num if isinstance(address.street_num, int) else None,
-        address.street_name if isinstance(address.street_name, str) else "",
-        address.street_type if isinstance(address.street_type, int) else None,
-        address.street_dir if isinstance(address.street_dir, int) else None,
-    )
-    result = geocode_query(build_query(text), api_key=api_key, backend=backend)
+def _live_backend(backend: str | None) -> str:
+    """Backend for live (per-request) lookups: argument > PARKSMART_BACKEND env var > default."""
+    return backend or os.getenv("PARKSMART_BACKEND", "").strip() or DEFAULT_BACKEND
+
+
+def geocode_address(address: AddressStruct | str, *, api_key: str | None = None,
+                    backend: str | None = None) -> tuple[float, float]:
+    """Geocode a *user-entered* address (the one live lookup the app still needs).
+
+    Accepts an AddressStruct or plain text like "20 Charles St E".
+    """
+    if isinstance(address, str):
+        text = address.strip()
+    else:
+        text = _address_string(
+            address.street_num if isinstance(address.street_num, int) else None,
+            address.street_name if isinstance(address.street_name, str) else "",
+            address.street_type if isinstance(address.street_type, int) else None,
+            address.street_dir if isinstance(address.street_dir, int) else None,
+        )
+    if not text:
+        raise ValueError("empty address")
+    result = geocode_query(build_query(text), api_key=api_key, backend=_live_backend(backend))
     return result["lat"], result["lon"]
 
 
@@ -413,11 +428,30 @@ def nearest_lots(lat: float, lon: float, n: int = 5, *, cache: dict[int, GeoEntr
     return ranked[:n]
 
 
+
+def closest_lots(origin: AddressStruct | str, n: int = 3, *, backend: str | None = None,
+                 api_key: str | None = None, max_m: float | None = None) -> list[tuple[GeoEntry, float]]:
+    """Address in, closest n lots out: [(GeoEntry, distance_m), ...], nearest first.
+
+    One live geocode of the origin, then a local search of the cache (no further API calls).
+    """
+    lat, lon = geocode_address(origin, api_key=api_key, backend=backend)
+    return nearest_lots(lat, lon, n, max_m=max_m)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--refresh", action="store_true", help="re-geocode lots that are already cached")
     ap.add_argument("--dry-run", action="store_true", help="print queries without calling the API")
-    ap.add_argument("--backend", choices=BACKENDS, default=DEFAULT_BACKEND)
+    ap.add_argument("--backend", choices=BACKENDS, default=None,
+                    help=f"geocoder (default: $PARKSMART_BACKEND or {DEFAULT_BACKEND})")
+    ap.add_argument("--near", metavar="ADDRESS", help='list the closest lots to an address, e.g. --near "20 Charles St E"')
+    ap.add_argument("-n", type=int, default=3, help="how many lots for --near (default 3)")
     ap.add_argument("--delay", type=float, default=None, help="seconds between lots (default depends on backend)")
     args = ap.parse_args()
-    build_geocache(refresh=args.refresh, dry_run=args.dry_run, backend=args.backend, delay_s=args.delay)
+    if args.near:
+        for g, d in closest_lots(args.near, args.n, backend=args.backend):
+            print(f"CP{g.park_num:<4} {d:7.0f} m   {g.spaces or '?':>5} spaces   {g.address}")
+    else:
+        build_geocache(refresh=args.refresh, dry_run=args.dry_run,
+                       backend=_live_backend(args.backend), delay_s=args.delay)
