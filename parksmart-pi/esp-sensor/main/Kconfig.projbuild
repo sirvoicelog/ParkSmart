@@ -1,0 +1,43 @@
+menu "ParkSmart Configuration"
+
+config PS_WIFI_SSID
+    string "Wi-Fi SSID"
+    default "ParkSmart"
+
+config PS_WIFI_PASSWORD
+    string "Wi-Fi Password"
+    default "parksmart123"
+
+config PS_CAPACITY
+    int "Parking Lot Capacity"
+    default 646
+
+config PS_START_OCCUPIED
+    int "Initial Occupied Spaces"
+    default 200
+
+config PS_TICK_S
+    int "Tick Interval (seconds)"
+    default 3
+
+config PS_PEAK_PCT
+    int "Typical daily peak occupancy (%)"
+    range 5 100
+    default 80
+
+config PS_TIME_SCALE
+    int "Simulated seconds per real second (1 = real time; 120 = a day in 12 min, a week in 84 min)"
+    range 1 3600
+    default 120
+
+config PS_START_DAY
+    int "Simulated start day (0=Mon ... 6=Sun)"
+    range 0 6
+    default 0
+
+config PS_START_HOUR
+    int "Simulated start hour (0-23)"
+    range 0 23
+    default 6
+
+endmenu
