@@ -26,8 +26,29 @@
 static const char *TAG = "fake_sensor";
 
 // ---------------------------------------------------------------------------
-// The fake lot: noisy sine-wave occupancy every tick, counters stay consistent
-// (entries_total - exits_total == occupied - start_occupied).
+// Expected share of the daily peak by hour. KEEP IDENTICAL to server/daily_curve.py
+// so the board and the Pi agree about the shape of a weekday and of a weekend.
+// ---------------------------------------------------------------------------
+struct Pt { float h, v; };
+static const Pt kWeekday[] = {{0, .08f}, {5, .06f}, {7, .30f}, {9, .85f}, {12, .92f},
+                              {14, .95f}, {17, .90f}, {19, .50f}, {22, .20f}, {24, .08f}};
+static const Pt kWeekend[] = {{0, .12f}, {6, .08f}, {9, .20f}, {11, .55f}, {14, .80f},
+                              {17, .75f}, {20, .60f}, {23, .30f}, {24, .12f}};
+static const char *kDays[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+
+template <size_t N>
+static float shape(const Pt (&t)[N], float hour) {
+    for (size_t i = 0; i + 1 < N; ++i)
+        if (hour >= t[i].h && hour <= t[i + 1].h)
+            return t[i].v + (t[i + 1].v - t[i].v) * (hour - t[i].h) / (t[i + 1].h - t[i].h);
+    return t[N - 1].v;
+}
+
+// ---------------------------------------------------------------------------
+// The fake lot. A simulated clock (PS_TIME_SCALE x real time, starting at PS_START_DAY /
+// PS_START_HOUR) drives a weekday or weekend demand curve. Each tick moves cars in and out under
+// strict rules: bounded flow, departures before arrivals, a full lot turns cars away, and
+// entries_total - exits_total == occupied - start_occupied always holds.
 // ---------------------------------------------------------------------------
 class FakeLot {
 public:
@@ -39,33 +60,39 @@ public:
     void tick() {
         std::lock_guard<std::mutex> g(m_);
         const int64_t now = esp_timer_get_time();
-        const float elapsed_s = static_cast<float>(now) / 1000000.0f;
 
-        // Sine wave oscillating between 15% and 85% of capacity over a 120s period
-        constexpr float kPeriodS = 120.0f;
-        constexpr float kNoiseFrac = 0.04f;  // +/- 4% capacity noise
-        constexpr float kTwoPi = 6.28318530718f;
+        // Simulated clock (0 = Monday).
+        const double sim_s = CONFIG_PS_START_DAY * 86400.0 + CONFIG_PS_START_HOUR * 3600.0 +
+                             (static_cast<double>(now) / 1e6) * CONFIG_PS_TIME_SCALE;
+        const long day_index = static_cast<long>(sim_s / 86400.0);
+        const int dow = static_cast<int>(day_index % 7);
+        const float hour = static_cast<float>(std::fmod(sim_s, 86400.0) / 3600.0);
+        const bool weekend = dow >= 5;
+        snprintf(clock_, sizeof clock_, "%s %02d:%02d", kDays[dow], static_cast<int>(hour),
+                 static_cast<int>((hour - std::floor(hour)) * 60.0f));
 
-        // Start phase at start_occupied_ so there isn't a huge jump on tick 1
-        const float start_frac = capacity_ > 0
-            ? static_cast<float>(start_occupied_) / static_cast<float>(capacity_)
-            : 0.5f;
-        const float clamped_norm = std::clamp((start_frac - 0.50f) / 0.35f, -1.0f, 1.0f);
-        const float phase0 = std::asin(clamped_norm);
+        // Expected occupancy now, scaled by how busy this particular day is (+/-8%, repeatable).
+        const float day_var =
+            (static_cast<float>((static_cast<unsigned long>(day_index) * 2654435761UL) % 1000UL) / 1000.0f - 0.5f) * 0.16f;
+        const float peak = CONFIG_PS_PEAK_PCT / 100.0f;
+        const float base = std::clamp(
+            peak * (weekend ? shape(kWeekend, hour) : shape(kWeekday, hour)) * (1.0f + day_var), 0.0f, 1.0f);
 
-        const float wave = 0.50f + 0.35f * std::sin(phase0 + kTwoPi * (elapsed_s / kPeriodS));
-        const float noise = rand_signed() * kNoiseFrac;
-        const int target = std::clamp(
-            static_cast<int>(std::lround(capacity_ * (wave + noise))),
-            0, capacity_);
+        // Smooth wobble (mean-reverting random walk), quiet when nearly empty or full.
+        drift_ = std::clamp(drift_ + rand_signed() * 0.35f - 0.25f * drift_, -1.0f, 1.0f);
+        const float amp = 0.04f * std::sqrt(base * (1.0f - base));
+        const int target = std::clamp(static_cast<int>(std::lround(capacity_ * (base + amp * drift_))), 0, capacity_);
 
-        const int delta = target - occupied_;
-        // Occasional small background swap (1 car enters + 1 car exits)
-        const int max_turnover = std::min(occupied_, capacity_ - occupied_);
-        const int turnover = (max_turnover > 0 && (esp_random() % 4 == 0)) ? 1 : 0;
+        // Strict flow: bounded net movement, background churn, departures first, full lot turns cars away.
+        const float dt_h = static_cast<float>(CONFIG_PS_TICK_S) * CONFIG_PS_TIME_SCALE / 3600.0f;  // sim hours per tick
+        const int max_flow = std::max(1, static_cast<int>(capacity_ * 0.30f * dt_h));
+        const int delta = std::clamp(target - occupied_, -max_flow, max_flow);
+        const float churn = capacity_ * 0.03f * dt_h;
+        const int turnover = static_cast<int>(churn) + (rand_unit() < (churn - std::floor(churn)) ? 1 : 0);
 
-        const int arrivals = (delta > 0 ? delta : 0) + turnover;
-        const int departures = (delta < 0 ? -delta : 0) + turnover;
+        int departures = std::min((delta < 0 ? -delta : 0) + turnover, occupied_);
+        int arrivals = std::min((delta > 0 ? delta : 0) + turnover, capacity_ - (occupied_ - departures));
+        arrivals = std::max(arrivals, 0);
 
         if (arrivals > 0) {
             occupied_ += arrivals;
@@ -91,12 +118,14 @@ public:
                         "{\"seq\":%" PRIu32 ",\"occupied\":%d,\"capacity\":%d,"
                         "\"entries_total\":%d,\"exits_total\":%d,"
                         "\"last_entry_ago_s\":%s,\"last_exit_ago_s\":%s,"
-                        "\"uptime_s\":%" PRId64 ",\"status\":\"ok\"}",
+                        "\"uptime_s\":%" PRId64 ",\"sim_clock\":\"%s\",\"status\":\"ok\"}",
                         seq_, occupied_, capacity_, entries_total_, exits_total_,
-                        entry_ago, exit_ago, now / 1000000);
+                        entry_ago, exit_ago, now / 1000000, clock_);
     }
 
 private:
+    static float rand_unit() { return static_cast<float>(esp_random()) / static_cast<float>(UINT32_MAX); }
+
     // Uniform float in [-1.0, 1.0]
     static float rand_signed() {
         return (static_cast<float>(esp_random()) / static_cast<float>(UINT32_MAX)) * 2.0f - 1.0f;
@@ -109,6 +138,8 @@ private:
     }
 
     std::mutex m_;
+    float drift_ = 0.0f;
+    char clock_[16] = "";
     int capacity_;
     int start_occupied_;
     int occupied_;
@@ -125,7 +156,7 @@ static FakeLot g_lot(CONFIG_PS_CAPACITY, CONFIG_PS_START_OCCUPIED);
 // HTTP: GET /status
 // ---------------------------------------------------------------------------
 static esp_err_t status_get(httpd_req_t *req) {
-    char body[256];
+    char body[320];
     const int n = g_lot.payload(body, sizeof body);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");

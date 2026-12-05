@@ -714,6 +714,7 @@ button:disabled{opacity:.6}
       </div>
       <button id="go">Find parking</button>
       <div id="conn" class="muted" style="margin-top:8px"></div>
+      <div id="sens" class="muted" style="margin-top:6px"></div>
     </div>
     <div id="out"><p class="muted">Enter a destination and press Find parking.</p></div>
   </div>
@@ -746,6 +747,23 @@ const SERVED = location.protocol === "http:" || location.protocol === "https:";
 if (SERVED && location.origin !== "null") $("api").value = location.origin;
 else try { const saved = localStorage.getItem("ps_api"); if (saved) $("api").value = saved; } catch (e) {}
 
+let SENS = {};
+const nodeText = n => !n || n.kind === "none" ? "no sensor at this lot, so this is a historical estimate"
+  : n.kind === "simulated" ? `simulated sensor on the Pi (${n.lot_id})`
+  : n.live ? `hardware board ${n.lot_id} at ${n.host.replace(/^http:\/\//, "").replace(/\/status$/, "")}, live`
+  : `hardware board ${n.lot_id} is NOT responding (${n.host.replace(/^http:\/\//, "").replace(/\/status$/, "")}), so this is a historical estimate`;
+const nodeShort = n => !n || n.kind === "none" ? "no sensor" : n.kind === "simulated" ? "simulated" : n.live ? "board " + n.lot_id : "board offline";
+const tag = s => " · " + nodeShort(s.node);
+async function loadSensors() {
+  const base = $("api").value.trim().replace(/\/$/, "");
+  try {
+    const d = await (await fetch(base + "/api/sensors")).json();
+    SENS = {}; d.sensors.forEach(x => SENS[x.park_num] = x);
+    $("sens").innerHTML = d.sensors.map(x => `${x.reachable ? "●" : "○"} <b>${esc(x.lot_id)}</b> CP${x.park_num}: ` +
+      (x.hardware ? "board " + esc(x.host) : "simulated on Pi") +
+      (x.reachable ? `, ${x.occupied}/${x.capacity} full` : `, <span class="err">not responding</span>`)).join("<br>");
+  } catch (e) { $("sens").textContent = ""; }
+}
 let LOTS = [];
 const norm = t => String(t).toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 const lotByAddr = t => LOTS.find(l => norm(l.address) === norm(t));
@@ -756,6 +774,7 @@ async function loadLots() {
     LOTS = (await r.json()).lots || [];
     $("lots").innerHTML = LOTS.map(l => `<option value="${esc(l.address)}"></option>`).join("");
     $("conn").textContent = `Connected: ${LOTS.length} lots. Works offline: pick a lot address, type lat,lon, or click the map.`;
+    loadSensors();
     if (map && LOTS.length) {
       ctxLayer.clearLayers();
       LOTS.forEach(l => L.circleMarker([l.lat, l.lon], { radius: 3, weight: 0, fillColor: "#8a93a3", fillOpacity: .55, interactive: false }).addTo(ctxLayer));
@@ -807,6 +826,7 @@ async function search() {
       throw new Error(msg);
     }
     render(data);
+    loadSensors();
   } catch (e) {
     out.innerHTML = `<div class="card err">${esc(e.message)}</div>`;
   } finally { btn.disabled = false; btn.textContent = "Find parking"; }
@@ -830,14 +850,15 @@ function render(d) {
       <div><small>Drive</small>${esc(b.eta_min)} min (${Math.round(b.distance_m)} m)</div>
       <div><small>Confidence</small>${b.confidence == null ? "–" : pct(b.confidence)}</div>
       <div><small>Trend</small>${esc(ARROW[b.trend] || "–")}</div>
-      <div><small>Data</small>${esc(SOURCE[b.source] || b.source)}${b.data_age_s != null ? `, ${Math.round(b.data_age_s)}s old` : ""}</div>
+      <div><small>Data</small>${esc(SOURCE[b.source] || b.source)}${tag(b)}${b.data_age_s != null ? `, ${Math.round(b.data_age_s)}s old` : ""}</div>
     </div>
+    <div class="node" style="margin-top:10px;padding:8px 10px;border-radius:7px;border:1px solid var(--line)"><small class="muted">Data node</small><div><b>${esc(nodeText(b.node))}</b></div></div>
     <div class="why">${esc(b.reason)}</div>
   </div>`;
   if (list.length > 1) {
     html += `<div class="card"><div class="muted" style="margin-bottom:4px">Other options</div>` +
       list.slice(1).map((s, i) => `<div class="opt" data-p="${s.park_num}">
-        <div><b>${i + 2}. ${esc(s.address)}</b><div class="muted">~${esc(s.est_free_at_arrival)} free, ${esc(s.eta_min)} min, ${esc(SOURCE[s.source])}</div></div>
+        <div><b>${i + 2}. ${esc(s.address)}</b><div class="muted">~${esc(s.est_free_at_arrival)} free, ${esc(s.eta_min)} min, ${esc(SOURCE[s.source])}${tag(s)}</div></div>
         <div style="text-align:right"><span class="badge" style="background:${color(s.status)}">${s.p_space_available == null ? "–" : pct(s.p_space_available)}</span></div>
       </div>`).join("") + `</div>`;
   }

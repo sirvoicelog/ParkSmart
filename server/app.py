@@ -126,6 +126,34 @@ def health():
     return jsonify(ok=True, lots=len(geocache.load_geocache()), sensors=list(sensors.SENSOR_NODES))
 
 
+def _with_nodes(items: list[dict]) -> list[dict]:
+    """Say which kind of node each suggestion's live data came from."""
+    for it in items:
+        node = {"kind": "none", "lot_id": None, "host": None, "live": False}
+        for lot_id, n in sensors.SENSOR_NODES.items():
+            if n.park_num == it["park_num"]:
+                node = {"kind": "simulated" if n.is_fake else "board", "lot_id": lot_id,
+                        "host": None if n.is_fake else n.url, "live": it["source"] != "historical"}
+                break
+        it["node"] = node
+    return items
+
+
+@app.get("/api/sensors")
+def sensors_status():
+    """Poll every sensor now and say what each one is: real board over HTTP, or simulated on the Pi."""
+    readings = sensors.fetch_all()
+    out = []
+    for lot_id, node in sensors.SENSOR_NODES.items():
+        r = readings.get(lot_id)
+        out.append({"lot_id": lot_id, "park_num": node.park_num,
+                    "hardware": not node.is_fake, "host": None if node.is_fake else node.url,
+                    "reachable": r is not None,
+                    "occupied": r.occupied if r else None, "capacity": r.capacity if r else None,
+                    "seq": r.seq if r else None, "uptime_s": r.uptime_s if r else None})
+    return jsonify(sensors=out)
+
+
 @app.get("/api/suggestions")
 def suggestions():
     if request.args.get("address"):
@@ -146,7 +174,7 @@ def suggestions():
     return jsonify(
         origin={"lat": origin[0], "lon": origin[1]},
         arrive_at=(recs[0].when if recs else sim._aware(when) if when else datetime.now(sim.LOCAL_TZ)).isoformat(),
-        suggestions=_jsonable(recs),
+        suggestions=_with_nodes(_jsonable(recs)),
     )
 
 

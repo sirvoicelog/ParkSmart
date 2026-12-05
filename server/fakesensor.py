@@ -28,7 +28,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
+import threading
 import zlib
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -45,7 +47,9 @@ except ZoneInfoNotFoundError:
 
 DEFAULT_CAPACITY = 100
 TURNOVER_PER_MIN = 0.01       # fraction of parked cars that swap each minute, on top of net change
-NOISE_FRACTION = 0.02         # +/- of capacity, changes every 10 minutes
+NOISE_FRACTION = 0.02         # smooth wobble, +/- this fraction of capacity, quietest when nearly empty or full
+NOISE_BLOCK_MIN = 15          # a new random target every 15 min, linearly interpolated (no jumps)
+DAY_VARIATION = 0.08          # each day runs up to +/-8% busier or quieter than the average day
 
 def _aware(when: datetime | None) -> datetime:
     if when is None:
@@ -72,14 +76,29 @@ def _lot_params(park_num: int, quarter: int) -> tuple[int, float]:
     return int(capacity or DEFAULT_CAPACITY), peak_fraction(hist, quarter)
 
 
+def _smooth_noise(park_num: int, when: datetime) -> float:
+    """Noise in [-1, 1] that drifts smoothly: random values every NOISE_BLOCK_MIN minutes, interpolated."""
+    t = when.timestamp() / (NOISE_BLOCK_MIN * 60)
+    i = math.floor(t)
+    a = _rng(park_num, "n", i).uniform(-1, 1)
+    b = _rng(park_num, "n", i + 1).uniform(-1, 1)
+    return a + (b - a) * (t - i)
+
+
 def occupancy_at(park_num: int, when: datetime | None = None) -> int:
-    """Cars inside this lot at `when`."""
+    """Cars inside this lot at `when`: weekday/weekend curve x this day's busyness + smooth noise, within 0..capacity."""
     when = _aware(when)
     capacity, peak = _lot_params(park_num, (when.month - 1) // 3 + 1)
-    frac = occupancy_fraction(peak, when)
-    block = int(when.replace(second=0, microsecond=0).timestamp() // 600)
-    noise = _rng(park_num, "occ", block).uniform(-NOISE_FRACTION, NOISE_FRACTION)
-    return max(0, min(capacity, round(capacity * (frac + noise))))
+    day = _rng(park_num, "day", when.date()).uniform(-DAY_VARIATION, DAY_VARIATION)
+    base = min(max(occupancy_fraction(peak, when) * (1 + day), 0.0), 1.0)
+    amp = NOISE_FRACTION * 2 * math.sqrt(base * (1 - base))          # strict near empty/full, loosest mid-range
+    frac = base + amp * _smooth_noise(park_num, when)
+    return max(0, min(capacity, round(capacity * frac)))
+
+
+# Counters are rebuilt minute by minute from midnight; remember how far we got so polling is cheap.
+_state: dict[tuple[int, Any], tuple[int, int, int, float]] = {}      # (park, date) -> (minute, occupied, entries, rate_in)
+_state_lock = threading.Lock()
 
 
 def fake_status(park_num: int, when: datetime | None = None) -> dict[str, Any]:
@@ -89,15 +108,18 @@ def fake_status(park_num: int, when: datetime | None = None) -> dict[str, Any]:
     midnight = when.replace(hour=0, minute=0, second=0, microsecond=0)
     minutes_today = int((when - midnight).total_seconds() // 60)
 
-    occ0 = prev = occupancy_at(park_num, midnight)
-    entries = 0                                    # cars in since midnight
-    rate_in = 0.0
-    for m in range(1, minutes_today + 1):
-        cur = occupancy_at(park_num, midnight + timedelta(minutes=m))
-        turn = _rng(park_num, "turn", midnight.date(), m).random() * 2 * TURNOVER_PER_MIN * cur
-        rate_in = max(cur - prev, 0) + turn
-        entries += round(rate_in)
-        prev = cur
+    occ0 = occupancy_at(park_num, midnight)
+    with _state_lock:
+        m0, prev, entries, rate_in = _state.get((park_num, midnight.date()), (0, occ0, 0, 0.0))
+        if m0 > minutes_today:                     # asked about an earlier time than we had reached: start over
+            m0, prev, entries, rate_in = 0, occ0, 0, 0.0
+        for m in range(m0 + 1, minutes_today + 1):
+            cur = occupancy_at(park_num, midnight + timedelta(minutes=m))
+            turn = _rng(park_num, "turn", midnight.date(), m).random() * 2 * TURNOVER_PER_MIN * cur
+            rate_in = max(cur - prev, 0) + turn
+            entries += round(rate_in)
+            prev = cur
+        _state[(park_num, midnight.date())] = (minutes_today, prev, entries, rate_in)
     occupied = prev
     entries_total = occ0 + entries                 # boards count the cars already inside at boot
     exits_total = entries_total - occupied
