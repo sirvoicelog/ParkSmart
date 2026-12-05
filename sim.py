@@ -336,6 +336,17 @@ def build_contexts(location: Location, when: datetime | None = None, *, n: int =
     ]
 
 
+def build_lot_context(park_num: int, when: datetime | None = None) -> LotContext | None:
+    """Context for one specific lot (no location search), e.g. a board asking for its own LED colour."""
+    g = geocache.load_geocache().get(park_num)
+    if g is None:
+        return None
+    now = datetime.now(LOCAL_TZ)
+    return LotContext(lot=g, distance_m=0.0, history=load_history().get(park_num),
+                      realtime=fetch_realtime(park_num), origin=(g.lat, g.lon),
+                      when=now if when is None else _aware(when), now=now, when_given=when is not None)
+
+
 def fetch(location: Location, when: datetime | None = None, *, n: int = 3,
           backend: str | None = None) -> list[LotRecommendation]:
     """The whole pipeline. Returns up to n suggestions, best first.
