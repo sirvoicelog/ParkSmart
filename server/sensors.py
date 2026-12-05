@@ -62,19 +62,41 @@ FAKE_HOSTS = ("fake", "local")
 # and choose which two real lots the boards stand in for.
 # Tip: export PARKSMART_LOT1_HOST=fake to make a real board's lot answer from fakesensor.py.
 REAL_SENSOR_NODES: dict[str, SensorNode] = {
-    "lot_1": SensorNode(park_num=1, host=os.getenv("PARKSMART_LOT1_HOST", "192.168.1.51")),  # ESP32-S3
+    "lot_1": SensorNode(park_num=1, host=os.getenv("PARKSMART_LOT1_HOST", "10.42.0.121")),  # ESP32-S3
     "lot_2": SensorNode(park_num=3, host=os.getenv("PARKSMART_LOT2_HOST", "192.168.1.52")),  # Arduino
 }
 
-# Lots with NO hardware that answer from fakesensor.py instead of over HTTP (near CP1 downtown).
-# Set PARKSMART_FAKE_SENSORS=0 to switch them all off; PARKSMART_FAKE_PARKS="5,304,215" to pick others.
+# Simulated sensors are made ON DEMAND: any lot that shows up in a result and has no hardware board gets a
+# fake one (answering from fakesensor.py, no HTTP) the first time it is needed. See ensure_node().
+# Set PARKSMART_FAKE_SENSORS=0 to switch that off (lots without a board then use history only).
+# PARKSMART_FAKE_PARKS="5,304" optionally pre-creates some at startup.
 USE_LOCAL_FAKES = os.getenv("PARKSMART_FAKE_SENSORS", "1") != "0"
-FAKE_PARK_NUMS = tuple(int(x) for x in os.getenv("PARKSMART_FAKE_PARKS", "5,304,215").split(",") if x.strip())
+FAKE_PARK_NUMS = tuple(int(x) for x in os.getenv("PARKSMART_FAKE_PARKS", "").split(",") if x.strip())  # optional pre-made fakes
 LOCALLY_FAKE_SENSORS: dict[str, SensorNode] = {
     f"fake_{n}": SensorNode(park_num=n, host="fake") for n in FAKE_PARK_NUMS
 } if USE_LOCAL_FAKES else {}
 
 SENSOR_NODES: dict[str, SensorNode] = {**REAL_SENSOR_NODES, **LOCALLY_FAKE_SENSORS}
+_nodes_lock = threading.Lock()   # SENSOR_NODES grows at runtime (on-demand fakes) while request threads read it
+
+
+def nodes() -> dict[str, SensorNode]:
+    """A snapshot of every registered node (hardware + fakes made so far). Safe to iterate."""
+    with _nodes_lock:
+        return dict(SENSOR_NODES)
+
+
+def ensure_node(park_num: int) -> tuple[str, SensorNode] | None:
+    """The node for this lot. If it has no hardware board and on-demand fakes are on, make a simulated one."""
+    with _nodes_lock:
+        for lot_id, node in SENSOR_NODES.items():
+            if node.park_num == park_num:
+                return lot_id, node
+        if not USE_LOCAL_FAKES:
+            return None
+        lot_id = f"fake_{park_num}"
+        node = SENSOR_NODES[lot_id] = SensorNode(park_num=park_num, host="fake")
+        return lot_id, node
 
 
 @dataclass(frozen=True)
@@ -201,22 +223,20 @@ def fetch_reading(lot_id: str, *, timeout_s: float = DEFAULT_TIMEOUT_S) -> Senso
 
 def fetch_reading_by_park_num(park_num: int, *, timeout_s: float = DEFAULT_TIMEOUT_S) -> SensorReading | None:
     """Ask the sensor at this Car Park Number. None if that lot has no sensor or is unreachable."""
-    for lot_id, node in SENSOR_NODES.items():
-        if node.park_num == park_num:
-            return fetch_reading(lot_id, timeout_s=timeout_s)
-    return None
+    found = ensure_node(park_num)
+    return fetch_reading(found[0], timeout_s=timeout_s) if found else None
 
 
 def fetch_all(*, timeout_s: float = DEFAULT_TIMEOUT_S) -> dict[str, SensorReading | None]:
     """Ask every lot in parallel. A dead board shows up as None, it doesn't block the rest."""
-    lot_ids = list(SENSOR_NODES)
+    lot_ids = list(nodes())
     with ThreadPoolExecutor(max_workers=max(len(lot_ids), 1)) as pool:
         results = list(pool.map(lambda lid: fetch_reading(lid, timeout_s=timeout_s), lot_ids))
     return dict(zip(lot_ids, results))
 
 
 def has_sensor(park_num: int) -> bool:
-    return any(n.park_num == park_num for n in SENSOR_NODES.values())
+    return any(n.park_num == park_num for n in nodes().values())
 
 
 def get_last_known(lot_id: str) -> SensorReading | None:

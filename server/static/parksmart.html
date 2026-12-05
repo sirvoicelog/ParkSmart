@@ -708,6 +708,8 @@ button:disabled{opacity:.6}
       <datalist id="lots"></datalist>
       <label for="when">Arrival time (blank = leave now)</label>
       <input id="when" type="datetime-local">
+      <label for="from">Driving from (optional: lot address or lat,lon; shift-click the map)</label>
+      <input id="from" list="lots" placeholder="blank = assume a ~10 min drive" autocomplete="off">
       <div class="row">
         <div><label for="api">Pi API address</label><input id="api" value="http://10.42.0.1:5000"></div>
         <div><label for="n">Lots</label><select id="n"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></div>
@@ -740,7 +742,7 @@ try {
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
   ctxLayer = L.layerGroup().addTo(map);
   layer = L.layerGroup().addTo(map);
-  map.on("click", e => { $("addr").value = e.latlng.lat.toFixed(5) + "," + e.latlng.lng.toFixed(5); search(); });
+  map.on("click", e => { const v = e.latlng.lat.toFixed(5) + "," + e.latlng.lng.toFixed(5); if (e.originalEvent.shiftKey) $("from").value = v; else $("addr").value = v; search(); });
 } catch (e) { $("map").textContent = "Map failed to load."; }
 
 const SERVED = location.protocol === "http:" || location.protocol === "https:";
@@ -750,8 +752,14 @@ else try { const saved = localStorage.getItem("ps_api"); if (saved) $("api").val
 let SENS = {};
 const nodeText = n => !n || n.kind === "none" ? "no sensor at this lot, so this is a historical estimate"
   : n.kind === "simulated" ? `simulated sensor on the Pi (${n.lot_id})`
-  : n.live ? `hardware board ${n.lot_id} at ${n.host.replace(/^http:\/\//, "").replace(/\/status$/, "")}, live`
-  : `hardware board ${n.lot_id} is NOT responding (${n.host.replace(/^http:\/\//, "").replace(/\/status$/, "")}), so this is a historical estimate`;
+  : n.live ? `hardware board ${n.lot_id} at ${n.host.replace(/^http:\/\//, "").replace(/\/status$/, "").replace(/:80$/, "")}, live`
+  : `hardware board ${n.lot_id} is NOT responding (${n.host.replace(/^http:\/\//, "").replace(/\/status$/, "").replace(/:80$/, "")}), so this is a historical estimate`;
+const segBar = r => {
+  const seg = (v, c, l) => `<div title="${l} ${v} min" style="flex:${Math.max(v, 0.3)};background:${c}"></div>`;
+  return `<div class="muted" style="margin-bottom:4px">About ${esc(r.total_min)} min door to door</div>
+    <div style="display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden">${seg(r.eta_min, "#5b8cff", "Drive")}${seg(r.search_min, "#d99a00", "Search")}${seg(r.walk_min, "#1a9d5a", "Walk")}</div>
+    <div class="muted" style="margin:4px 0 12px"><span style="color:#5b8cff">■</span> drive ${esc(r.eta_min)}${r.drive_assumed ? " (assumed)" : ""} · <span style="color:#d99a00">■</span> search ~${esc(r.search_min)} · <span style="color:#1a9d5a">■</span> walk ${esc(r.walk_min)} min</div>`;
+};
 const nodeShort = n => !n || n.kind === "none" ? "no sensor" : n.kind === "simulated" ? "simulated" : n.live ? "board " + n.lot_id : "board offline";
 const tag = s => " · " + nodeShort(s.node);
 async function loadSensors() {
@@ -804,6 +812,13 @@ function request() {
   if (m) { p.set("lat", m[1]); p.set("lon", m[2]); }
   else if (hit) { p.set("lat", hit.lat); p.set("lon", hit.lon); }
   else { p.set("address", raw); usedAddress = true; }
+  const f = $("from").value.trim();
+  if (f) {
+    const fm = f.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/), fh = lotByAddr(f);
+    if (fm) { p.set("from_lat", fm[1]); p.set("from_lon", fm[2]); }
+    else if (fh) { p.set("from_lat", fh.lat); p.set("from_lon", fh.lon); }
+    else throw new Error("‘Driving from’ must be a lot address from the dropdown or lat,lon (the Pi has no internet to look up other addresses).");
+  }
   if ($("when").value) p.set("time", $("when").value);      // "2026-12-05T17:30", server treats it as Toronto time
   const base = $("api").value.trim().replace(/\/$/, "");
   try { localStorage.setItem("ps_api", base); } catch (e) {}
@@ -844,21 +859,23 @@ function render(d) {
     <div class="big">${p == null ? "–" : pct(p)}</div>
     <div class="muted">chance of a free space on arrival</div>
     <div class="bar"><i style="width:${(p || 0) * 100}%;background:${c}"></i></div>
+    ${segBar(b)}
     <div class="grid">
       <div><small>Free at arrival</small>~${esc(b.est_free_at_arrival)} of ${esc(b.total_spaces)}</div>
       <div><small>Free now</small>~${esc(b.est_free_now)}</div>
-      <div><small>Drive</small>${esc(b.eta_min)} min (${Math.round(b.distance_m)} m)</div>
+      <div><small>Walk to destination</small>${esc(b.walk_min)} min (${esc(b.walk_m)} m)</div>
       <div><small>Confidence</small>${b.confidence == null ? "–" : pct(b.confidence)}</div>
       <div><small>Trend</small>${esc(ARROW[b.trend] || "–")}</div>
       <div><small>Data</small>${esc(SOURCE[b.source] || b.source)}${tag(b)}${b.data_age_s != null ? `, ${Math.round(b.data_age_s)}s old` : ""}</div>
     </div>
+    ${b.tradeoff ? `<div class="why" style="margin-top:0;margin-bottom:8px">${esc(b.tradeoff)}</div>` : ""}
     <div class="node" style="margin-top:10px;padding:8px 10px;border-radius:7px;border:1px solid var(--line)"><small class="muted">Data node</small><div><b>${esc(nodeText(b.node))}</b></div></div>
     <div class="why">${esc(b.reason)}</div>
   </div>`;
   if (list.length > 1) {
     html += `<div class="card"><div class="muted" style="margin-bottom:4px">Other options</div>` +
       list.slice(1).map((s, i) => `<div class="opt" data-p="${s.park_num}">
-        <div><b>${i + 2}. ${esc(s.address)}</b><div class="muted">~${esc(s.est_free_at_arrival)} free, ${esc(s.eta_min)} min, ${esc(SOURCE[s.source])}${tag(s)}</div></div>
+        <div><b>${i + 2}. ${esc(s.address)}</b><div class="muted">~${esc(s.total_min)} min total (drive ${esc(s.eta_min)}, search ${esc(s.search_min)}, walk ${esc(s.walk_min)}) · ~${esc(s.est_free_at_arrival)} free${tag(s)}</div></div>
         <div style="text-align:right"><span class="badge" style="background:${color(s.status)}">${s.p_space_available == null ? "–" : pct(s.p_space_available)}</span></div>
       </div>`).join("") + `</div>`;
   }

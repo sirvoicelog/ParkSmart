@@ -126,7 +126,7 @@ class RealtimeData:
 
 def fetch_realtime(park_num: int) -> RealtimeData:
     """Ask the lot's board right now. Never raises; a dead or missing board just yields no reading."""
-    if not sensors.has_sensor(park_num):
+    if sensors.ensure_node(park_num) is None:        # makes a simulated sensor on demand for lots with no board
         return RealtimeData(sensor_expected=False)
     reading = sensors.fetch_reading_by_park_num(park_num)
     flow = sensors.get_flow_per_min(reading.lot_id) if reading else None
@@ -147,6 +147,7 @@ class LotContext:
     when: datetime                     # the time the person wants to park (tz-aware)
     now: datetime                      # when the request was made (tz-aware)
     when_given: bool = False           # True if the client sent an arrival time; it is then used as is
+    start: tuple[float, float] | None = None   # where the driver is starting from (optional); `origin` is the destination
 
     @property
     def horizon_min(self) -> float:
@@ -180,11 +181,22 @@ class LotRecommendation:
     status: Literal["GREEN", "AMBER", "RED", "UNKNOWN"] = "UNKNOWN"   # LED colour
     score: float | None = None              # expected minutes lost; lower is better
     reason: str = ""
+    # Door-to-door breakdown (minutes): drive to the lot + search for a space + walk to the destination.
+    walk_min: float | None = None
+    walk_m: float | None = None             # walking distance, lot -> destination
+    search_min: float | None = None         # expected time finding a space (circling, plus the cost of finding the lot full)
+    total_min: float | None = None          # eta_min + search_min + walk_min
+    drive_assumed: bool = False             # True when no start point was given and eta_min is the default guess
+    tradeoff: str = ""                      # set on the winner: how it compares with the lot closest to the destination
 
 
 # Tunables -----------------------------------------------------------------
 DRIVE_KMH = 20.0                 # downtown average speed
 DETOUR_FACTOR = 1.3              # road distance / straight-line distance
+DEFAULT_DRIVE_MIN = 10.0         # drive time when the client gave no start point (equal for every lot, so it never changes the ranking)
+WALK_KMH = 4.8                   # walking speed, lot -> destination
+WALK_DETOUR = 1.25               # walking route / straight-line distance
+WALK_WEIGHT = 1.0                # how many minutes of driving/searching one minute of walking is worth (raise it for people who hate walking)
 LIVE_TAU_MIN = 90.0              # live weight = exp(-(horizon / tau)^2): 0.97 at 15 min, 0.64 at 1 h, 0.37 at 90 min, 0.02 at 3 h
 DEGRADED_LIVE_FACTOR = 0.5       # a board reporting "degraded" counts half
 FLOW_WINDOW_MIN = 15.0           # observed arrival/departure rates are trusted this far ahead
@@ -272,7 +284,14 @@ def calculate(ctx: LotContext) -> LotRecommendation:
     usable = capacity - reserved                     # spaces a driver can realistically get
 
     # --- 1. drive time and arrival ------------------------------------------------------
-    eta_min = max(1.0, ctx.distance_m * DETOUR_FACTOR / 1000.0 / DRIVE_KMH * 60.0)
+    drive_assumed = ctx.start is None
+    if drive_assumed:
+        eta_min = DEFAULT_DRIVE_MIN
+    else:
+        drive_m = geocache.haversine_m(ctx.start[0], ctx.start[1], lot.lat, lot.lon)
+        eta_min = max(1.0, drive_m * DETOUR_FACTOR / 1000.0 / DRIVE_KMH * 60.0)
+    walk_m = ctx.distance_m * WALK_DETOUR                          # distance_m = lot -> destination
+    walk_min = max(0.5, walk_m / 1000.0 / WALK_KMH * 60.0)
     # A client-sent arrival time is used as is; with none, assume the person leaves now and drives.
     arrival = max(ctx.when, ctx.now) if ctx.when_given else ctx.now + timedelta(minutes=eta_min)
     h = max((arrival - ctx.now).total_seconds() / 60.0, 0.0)        # minutes until arrival
@@ -344,10 +363,8 @@ def calculate(ctx: LotContext) -> LotRecommendation:
 
     # --- 4. score: expected minutes lost --------------------------------------------------
     cruise_min = min(CRUISE_MAX_MIN, CRUISE_K / max(usable_free, 1.0))
-    score = (eta_min
-             + cruise_min
-             + (1.0 - p_space) * SEARCH_PENALTY_MIN
-             + (1.0 - confidence) * UNSURE_PENALTY_MIN)
+    search_min = cruise_min + (1.0 - p_space) * SEARCH_PENALTY_MIN   # circling + expected cost of finding it full
+    score = eta_min + search_min + WALK_WEIGHT * walk_min + (1.0 - confidence) * UNSURE_PENALTY_MIN
     if not live_ok and not have_hist:
         score += SEARCH_PENALTY_MIN        # knowing nothing about a lot is a gamble: rank it last
 
@@ -366,7 +383,8 @@ def calculate(ctx: LotContext) -> LotRecommendation:
     if not have_hist and not live_ok:
         reason = "no history or live data for this lot"
     else:
-        reason += f"; ~{usable_free:.0f} usable spaces left at arrival (+/-{sigma:.0f})"
+        reason += (f"; ~{usable_free:.0f} usable spaces left at arrival (+/-{sigma:.0f}); "
+                   f"search ~{search_min:.0f} min, walk {walk_min:.0f} min")
 
     return LotRecommendation(
         park_num=lot.park_num, address=lot.address, lat=lot.lat, lon=lot.lon,
@@ -374,7 +392,9 @@ def calculate(ctx: LotContext) -> LotRecommendation:
         source=source, data_age_s=data_age,
         eta_min=round(eta_min, 1), est_free_now=est_free_now, est_free_at_arrival=est_free_at_arrival,
         p_space_available=round(p_space, 3), confidence=round(confidence, 2), trend=trend,
-        status=status, score=round(score, 1), reason=reason)
+        status=status, score=round(score, 1), reason=reason,
+        walk_min=round(walk_min, 1), walk_m=round(walk_m), search_min=round(search_min, 1),
+        total_min=round(eta_min + search_min + walk_min, 1), drive_assumed=drive_assumed)
 
 
 # --------------------------------------------------------------------------
@@ -391,7 +411,7 @@ def resolve_location(location: Location, *, backend: str | None = None) -> tuple
 
 
 def build_contexts(location: Location, when: datetime | None = None, *, n: int = 3,
-                   backend: str | None = None) -> list[LotContext]:
+                   backend: str | None = None, start: tuple[float, float] | None = None) -> list[LotContext]:
     """Steps 1-3: locate, find the n nearest lots, gather history + realtime for each."""
     now = datetime.now(LOCAL_TZ)
     given = when is not None
@@ -410,7 +430,7 @@ def build_contexts(location: Location, when: datetime | None = None, *, n: int =
 
     return [
         LotContext(lot=g, distance_m=d, history=history.get(g.park_num), realtime=rt,
-                   origin=origin, when=when, now=now, when_given=given)
+                   origin=origin, when=when, now=now, when_given=given, start=start)
         for (g, d), rt in zip(nearest, live)
     ]
 
@@ -427,13 +447,29 @@ def build_lot_context(park_num: int, when: datetime | None = None) -> LotContext
 
 
 def fetch(location: Location, when: datetime | None = None, *, n: int = 3,
-          backend: str | None = None) -> list[LotRecommendation]:
+          backend: str | None = None, start: tuple[float, float] | None = None) -> list[LotRecommendation]:
     """The whole pipeline. Returns up to n suggestions, best first.
 
     Until calculate() fills in `score`, the order is simply nearest first.
     """
-    recs = [calculate(c) for c in build_contexts(location, when, n=n, backend=backend)]
-    return sorted(recs, key=lambda r: (r.score is None, r.score if r.score is not None else 0.0, r.distance_m))
+    recs = [calculate(c) for c in build_contexts(location, when, n=n, backend=backend, start=start)]
+    recs.sort(key=lambda r: (r.score is None, r.score if r.score is not None else 0.0, r.distance_m))
+    _explain_tradeoff(recs)
+    return recs
+
+
+def _explain_tradeoff(recs: list[LotRecommendation]) -> None:
+    """On the winner, say what it gives up in walking and what it gains in searching vs the closest lot."""
+    scored = [r for r in recs if r.walk_min is not None and r.search_min is not None]
+    if len(scored) < 2 or scored[0] is not recs[0]:
+        return
+    best, near = scored[0], min(scored, key=lambda r: r.walk_min)
+    if near is best:
+        best.tradeoff = "Also the closest lot to your destination, so no walking trade-off."
+        return
+    dw, ds = best.walk_min - near.walk_min, best.search_min - near.search_min
+    best.tradeoff = (f"Compared with CP{near.park_num}, the closest lot: walk {dw:+.0f} min, "
+                     f"search {ds:+.0f} min, drive {best.eta_min - near.eta_min:+.0f} min.")
 
 
 # --------------------------------------------------------------------------

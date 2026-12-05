@@ -151,7 +151,7 @@ def fake_reading(park_num: int, when: datetime | None = None, *, lot_id: str | N
 
     when = _aware(when)
     if lot_id is None:
-        lot_id = next((k for k, n in sensors.SENSOR_NODES.items() if n.park_num == park_num), f"fake_{park_num}")
+        lot_id = next((k for k, n in sensors.nodes().items() if n.park_num == park_num), f"fake_{park_num}")
     return sensors.parse_payload(lot_id, fake_status(park_num, when), now=when.timestamp())
 
 

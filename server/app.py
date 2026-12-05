@@ -86,6 +86,13 @@ def _time() -> datetime | None:
         raise ApiError("'time' must be ISO 8601, e.g. 2026-12-05T17:30") from None
 
 
+def _start() -> tuple[float, float] | None:
+    """Optional driver start point: ?from_lat=..&from_lon=.. (both or neither)."""
+    if request.args.get("from_lat") is None and request.args.get("from_lon") is None:
+        return None
+    return _num("from_lat", -90, 90), _num("from_lon", -180, 180)
+
+
 def _n() -> int:
     try:
         return min(max(int(request.args.get("n", 3)), 1), 10)
@@ -123,14 +130,14 @@ def index():
 
 @app.get("/api/health")
 def health():
-    return jsonify(ok=True, lots=len(geocache.load_geocache()), sensors=list(sensors.SENSOR_NODES))
+    return jsonify(ok=True, lots=len(geocache.load_geocache()), sensors=list(sensors.nodes()))
 
 
 def _with_nodes(items: list[dict]) -> list[dict]:
     """Say which kind of node each suggestion's live data came from."""
     for it in items:
         node = {"kind": "none", "lot_id": None, "host": None, "live": False}
-        for lot_id, n in sensors.SENSOR_NODES.items():
+        for lot_id, n in sensors.nodes().items():
             if n.park_num == it["park_num"]:
                 node = {"kind": "simulated" if n.is_fake else "board", "lot_id": lot_id,
                         "host": None if n.is_fake else n.url, "live": it["source"] != "historical"}
@@ -144,7 +151,7 @@ def sensors_status():
     """Poll every sensor now and say what each one is: real board over HTTP, or simulated on the Pi."""
     readings = sensors.fetch_all()
     out = []
-    for lot_id, node in sensors.SENSOR_NODES.items():
+    for lot_id, node in sensors.nodes().items():
         r = readings.get(lot_id)
         out.append({"lot_id": lot_id, "park_num": node.park_num,
                     "hardware": not node.is_fake, "host": None if node.is_fake else node.url,
@@ -168,7 +175,7 @@ def suggestions():
 
     when = _time()
     try:
-        recs = sim.fetch(origin, when, n=_n())
+        recs = sim.fetch(origin, when, n=_n(), start=_start())
     except RuntimeError as exc:                           # e.g. geocache.json missing
         raise ApiError(str(exc), 503) from None
     return jsonify(
