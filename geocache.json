@@ -1,0 +1,1572 @@
+{
+  "1": {
+    "address": "20 Charles St E",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 1,
+    "query": "20 Charles St E, Toronto, ON, Canada",
+    "spaces": 646,
+    "status": "failed"
+  },
+  "104": {
+    "address": "745 Ossington Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 104,
+    "query": "745 Ossington Ave, Toronto, ON, Canada",
+    "spaces": 46,
+    "status": "failed"
+  },
+  "106": {
+    "address": "15 Denison Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 106,
+    "query": "15 Denison Ave, Toronto, ON, Canada",
+    "spaces": 120,
+    "status": "failed"
+  },
+  "107": {
+    "address": "251 MacPherson Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 107,
+    "query": "251 MacPherson Ave, Toronto, ON, Canada",
+    "spaces": 40,
+    "status": "failed"
+  },
+  "109": {
+    "address": "51 Aberdeen Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 109,
+    "query": "51 Aberdeen Ave, Toronto, ON, Canada",
+    "spaces": 35,
+    "status": "failed"
+  },
+  "110": {
+    "address": "1612 Danforth Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 110,
+    "query": "1612 Danforth Ave, Toronto, ON, Canada",
+    "spaces": 22,
+    "status": "failed"
+  },
+  "116": {
+    "address": "255 Kennedy Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 116,
+    "query": "255 Kennedy Ave, Toronto, ON, Canada",
+    "spaces": 56,
+    "status": "failed"
+  },
+  "125": {
+    "address": "323 Richmond St E",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 125,
+    "query": "323 Richmond St E, Toronto, ON, Canada",
+    "spaces": 252,
+    "status": "failed"
+  },
+  "13": {
+    "address": "10 Delisle Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 13,
+    "query": "10 Delisle Ave, Toronto, ON, Canada",
+    "spaces": 240,
+    "status": "failed"
+  },
+  "130": {
+    "address": "7 Bartlett Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 130,
+    "query": "7 Bartlett Ave, Toronto, ON, Canada",
+    "spaces": 37,
+    "status": "failed"
+  },
+  "131": {
+    "address": "912 Eglinton Ave W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 131,
+    "query": "912 Eglinton Ave W, Toronto, ON, Canada",
+    "spaces": 26,
+    "status": "failed"
+  },
+  "137": {
+    "address": "77 Gough Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 137,
+    "query": "77 Gough Ave, Toronto, ON, Canada",
+    "spaces": 17,
+    "status": "failed"
+  },
+  "141": {
+    "address": "141 Greenlaw Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 141,
+    "query": "141 Greenlaw Ave, Toronto, ON, Canada",
+    "spaces": 54,
+    "status": "failed"
+  },
+  "142": {
+    "address": "31 Langford Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 142,
+    "query": "31 Langford Ave, Toronto, ON, Canada",
+    "spaces": 27,
+    "status": "failed"
+  },
+  "143": {
+    "address": "265 Willard Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 143,
+    "query": "265 Willard Ave, Toronto, ON, Canada",
+    "spaces": 90,
+    "status": "failed"
+  },
+  "144": {
+    "address": "376 Clinton St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 144,
+    "query": "376 Clinton St, Toronto, ON, Canada",
+    "spaces": 34,
+    "status": "failed"
+  },
+  "146": {
+    "address": "573 Gerrard St E",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 146,
+    "query": "573 Gerrard St E, Toronto, ON, Canada",
+    "spaces": 36,
+    "status": "failed"
+  },
+  "149": {
+    "address": "12 Woodycrest Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 149,
+    "query": "12 Woodycrest Ave, Toronto, ON, Canada",
+    "spaces": 35,
+    "status": "failed"
+  },
+  "150": {
+    "address": "40 Larch St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 150,
+    "query": "40 Larch St, Toronto, ON, Canada",
+    "spaces": 332,
+    "status": "failed"
+  },
+  "155": {
+    "address": "995 Eglinton Ave W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 155,
+    "query": "995 Eglinton Ave W, Toronto, ON, Canada",
+    "spaces": 33,
+    "status": "failed"
+  },
+  "156": {
+    "address": "18 Ferrier Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 156,
+    "query": "18 Ferrier Ave, Toronto, ON, Canada",
+    "spaces": 23,
+    "status": "failed"
+  },
+  "157": {
+    "address": "709 Millwood Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 157,
+    "query": "709 Millwood Rd, Toronto, ON, Canada",
+    "spaces": 20,
+    "status": "failed"
+  },
+  "158": {
+    "address": "1325 Queen St W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 158,
+    "query": "1325 Queen St W, Toronto, ON, Canada",
+    "spaces": 32,
+    "status": "failed"
+  },
+  "164": {
+    "address": "453 Spadina Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 164,
+    "query": "453 Spadina Rd, Toronto, ON, Canada",
+    "spaces": 55,
+    "status": "failed"
+  },
+  "167": {
+    "address": "18 Ossington Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 167,
+    "query": "18 Ossington Ave, Toronto, ON, Canada",
+    "spaces": 20,
+    "status": "failed"
+  },
+  "168": {
+    "address": "146 Harrison St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 168,
+    "query": "146 Harrison St, Toronto, ON, Canada",
+    "spaces": 79,
+    "status": "failed"
+  },
+  "17": {
+    "address": "716 Pape Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 17,
+    "query": "716 Pape Ave, Toronto, ON, Canada",
+    "spaces": 74,
+    "status": "failed"
+  },
+  "170": {
+    "address": "117 Hammersmith Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 170,
+    "query": "117 Hammersmith Ave, Toronto, ON, Canada",
+    "spaces": 29,
+    "status": "failed"
+  },
+  "171": {
+    "address": "730 Mount Pleasant Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 171,
+    "query": "730 Mount Pleasant Rd, Toronto, ON, Canada",
+    "spaces": 53,
+    "status": "failed"
+  },
+  "173": {
+    "address": "737 Rhodes Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 173,
+    "query": "737 Rhodes Ave, Toronto, ON, Canada",
+    "spaces": 24,
+    "status": "failed"
+  },
+  "178": {
+    "address": "650 Mount Pleasant Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 178,
+    "query": "650 Mount Pleasant Rd, Toronto, ON, Canada",
+    "spaces": 68,
+    "status": "failed"
+  },
+  "179": {
+    "address": "653 Gerrard St E",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 179,
+    "query": "653 Gerrard St E, Toronto, ON, Canada",
+    "spaces": 30,
+    "status": "failed"
+  },
+  "18": {
+    "address": "351 Keele St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 18,
+    "query": "351 Keele St, Toronto, ON, Canada",
+    "spaces": 72,
+    "status": "failed"
+  },
+  "180": {
+    "address": "268 Rhodes Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 180,
+    "query": "268 Rhodes Ave, Toronto, ON, Canada",
+    "spaces": 39,
+    "status": "failed"
+  },
+  "183": {
+    "address": "166 Woodbine Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 183,
+    "query": "166 Woodbine Ave, Toronto, ON, Canada",
+    "spaces": 21,
+    "status": "failed"
+  },
+  "184": {
+    "address": "192 Boardwalk Dr",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 184,
+    "query": "192 Boardwalk Dr, Toronto, ON, Canada",
+    "spaces": 24,
+    "status": "failed"
+  },
+  "185": {
+    "address": "116 Joseph Duggan Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 185,
+    "query": "116 Joseph Duggan Rd, Toronto, ON, Canada",
+    "spaces": 24,
+    "status": "failed"
+  },
+  "186": {
+    "address": "118 Sarah Ashbridge Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 186,
+    "query": "118 Sarah Ashbridge Ave, Toronto, ON, Canada",
+    "spaces": 24,
+    "status": "failed"
+  },
+  "187": {
+    "address": "116 Winners Circle",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 187,
+    "query": "116 Winners Circle, Toronto, ON, Canada",
+    "spaces": 10,
+    "status": "failed"
+  },
+  "188": {
+    "address": "157 Beatrice St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 188,
+    "query": "157 Beatrice St, Toronto, ON, Canada",
+    "spaces": 18,
+    "status": "failed"
+  },
+  "19": {
+    "address": "385 Pacific Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 19,
+    "query": "385 Pacific Ave, Toronto, ON, Canada",
+    "spaces": 67,
+    "status": "failed"
+  },
+  "20": {
+    "address": "101 Cedarvale Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 20,
+    "query": "101 Cedarvale Ave, Toronto, ON, Canada",
+    "spaces": 35,
+    "status": "failed"
+  },
+  "200": {
+    "address": "1167 Eastern Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 200,
+    "query": "1167 Eastern Ave, Toronto, ON, Canada",
+    "spaces": 66,
+    "status": "failed"
+  },
+  "202": {
+    "address": "1141 Eastern Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 202,
+    "query": "1141 Eastern Ave, Toronto, ON, Canada",
+    "spaces": 18,
+    "status": "failed"
+  },
+  "204": {
+    "address": "1117 Dundas St W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 204,
+    "query": "1117 Dundas St W, Toronto, ON, Canada",
+    "spaces": 37,
+    "status": "failed"
+  },
+  "21": {
+    "address": "72 Amroth Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 21,
+    "query": "72 Amroth Ave, Toronto, ON, Canada",
+    "spaces": 50,
+    "status": "failed"
+  },
+  "212": {
+    "address": "363 Adelaide St W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 212,
+    "query": "363 Adelaide St W, Toronto, ON, Canada",
+    "spaces": 22,
+    "status": "failed"
+  },
+  "215": {
+    "address": "74 Yorkville Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 215,
+    "query": "74 Yorkville Ave, Toronto, ON, Canada",
+    "spaces": 175,
+    "status": "failed"
+  },
+  "216": {
+    "address": "205 Mc Caul St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 216,
+    "query": "205 Mc Caul St, Toronto, ON, Canada",
+    "spaces": 39,
+    "status": "failed"
+  },
+  "217": {
+    "address": "1445 BATHURST St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 217,
+    "query": "1445 BATHURST St, Toronto, ON, Canada",
+    "spaces": 48,
+    "status": "failed"
+  },
+  "218": {
+    "address": "3354 Dundas St W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 218,
+    "query": "3354 Dundas St W, Toronto, ON, Canada",
+    "spaces": 11,
+    "status": "failed"
+  },
+  "219": {
+    "address": "87 Richmond St E",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 219,
+    "query": "87 Richmond St E, Toronto, ON, Canada",
+    "spaces": 20,
+    "status": "failed"
+  },
+  "221": {
+    "address": "121 St Patrick St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 221,
+    "query": "121 St Patrick St, Toronto, ON, Canada",
+    "spaces": 81,
+    "status": "failed"
+  },
+  "224": {
+    "address": "34 Hanna Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 224,
+    "query": "34 Hanna Ave, Toronto, ON, Canada",
+    "spaces": 146,
+    "status": "failed"
+  },
+  "226": {
+    "address": "640 St Clair Ave W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 226,
+    "query": "640 St Clair Ave W, Toronto, ON, Canada",
+    "spaces": 18,
+    "status": "failed"
+  },
+  "227": {
+    "address": "105 Spadina Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 227,
+    "query": "105 Spadina Ave, Toronto, ON, Canada",
+    "spaces": 14,
+    "status": "failed"
+  },
+  "228": {
+    "address": "11 Kenwood Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 228,
+    "query": "11 Kenwood Ave, Toronto, ON, Canada",
+    "spaces": 25,
+    "status": "failed"
+  },
+  "229": {
+    "address": "110 Dovercourt Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 229,
+    "query": "110 Dovercourt Rd, Toronto, ON, Canada",
+    "spaces": 8,
+    "status": "failed"
+  },
+  "235": {
+    "address": "2201 Dundas St W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 235,
+    "query": "2201 Dundas St W, Toronto, ON, Canada",
+    "spaces": 10,
+    "status": "failed"
+  },
+  "241": {
+    "address": "9 Bonar Pl",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 241,
+    "query": "9 Bonar Pl, Toronto, ON, Canada",
+    "spaces": 34,
+    "status": "failed"
+  },
+  "244": {
+    "address": "1439 Danforth Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 244,
+    "query": "1439 Danforth Ave, Toronto, ON, Canada",
+    "spaces": 18,
+    "status": "failed"
+  },
+  "248": {
+    "address": "136 Broadview Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 248,
+    "query": "136 Broadview Ave, Toronto, ON, Canada",
+    "spaces": 22,
+    "status": "failed"
+  },
+  "251": {
+    "address": "201 Claremont St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 251,
+    "query": "201 Claremont St, Toronto, ON, Canada",
+    "spaces": 43,
+    "status": "failed"
+  },
+  "256": {
+    "address": "1624 Queen St W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 256,
+    "query": "1624 Queen St W, Toronto, ON, Canada",
+    "spaces": 33,
+    "status": "failed"
+  },
+  "26": {
+    "address": "37 Queen St E",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 26,
+    "query": "37 Queen St E, Toronto, ON, Canada",
+    "spaces": 631,
+    "status": "failed"
+  },
+  "260": {
+    "address": "94 Northcliffe Blvd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 260,
+    "query": "94 Northcliffe Blvd, Toronto, ON, Canada",
+    "spaces": 13,
+    "status": "failed"
+  },
+  "261": {
+    "address": "45 Abell St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 261,
+    "query": "45 Abell St, Toronto, ON, Canada",
+    "spaces": 124,
+    "status": "failed"
+  },
+  "262": {
+    "address": "10 Soho St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 262,
+    "query": "10 Soho St, Toronto, ON, Canada",
+    "spaces": 121,
+    "status": "failed"
+  },
+  "277": {
+    "address": "242 Danforth Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 277,
+    "query": "242 Danforth Ave, Toronto, ON, Canada",
+    "spaces": 19,
+    "status": "failed"
+  },
+  "279": {
+    "address": "287 RUSHTON Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 279,
+    "query": "287 RUSHTON Rd, Toronto, ON, Canada",
+    "spaces": 17,
+    "status": "failed"
+  },
+  "28": {
+    "address": "670 Pape Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 28,
+    "query": "670 Pape Ave, Toronto, ON, Canada",
+    "spaces": 74,
+    "status": "failed"
+  },
+  "282": {
+    "address": "838 Broadview Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 282,
+    "query": "838 Broadview Ave, Toronto, ON, Canada",
+    "spaces": 11,
+    "status": "failed"
+  },
+  "286": {
+    "address": "51 Dockside Dr",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 286,
+    "query": "51 Dockside Dr, Toronto, ON, Canada",
+    "spaces": 306,
+    "status": "failed"
+  },
+  "29": {
+    "address": "75 Holly St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 29,
+    "query": "75 Holly St, Toronto, ON, Canada",
+    "spaces": 302,
+    "status": "failed"
+  },
+  "3": {
+    "address": "13 Isabella St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 3,
+    "query": "13 Isabella St, Toronto, ON, Canada",
+    "spaces": 30,
+    "status": "failed"
+  },
+  "304": {
+    "address": "9 Wellesley St W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 304,
+    "query": "9 Wellesley St W, Toronto, ON, Canada",
+    "spaces": 134,
+    "status": "failed"
+  },
+  "34": {
+    "address": "20 Dundas Sq",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 34,
+    "query": "20 Dundas Sq, Toronto, ON, Canada",
+    "spaces": 262,
+    "status": "failed"
+  },
+  "36": {
+    "address": "110 Queen St W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 36,
+    "query": "110 Queen St W, Toronto, ON, Canada",
+    "spaces": 1636,
+    "status": "failed"
+  },
+  "400": {
+    "address": "10 Kingsdale Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 400,
+    "query": "10 Kingsdale Ave, Toronto, ON, Canada",
+    "spaces": 53,
+    "status": "failed"
+  },
+  "401": {
+    "address": "246 Brooke Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 401,
+    "query": "246 Brooke Ave, Toronto, ON, Canada",
+    "spaces": 94,
+    "status": "failed"
+  },
+  "402": {
+    "address": "10 Empress Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 402,
+    "query": "10 Empress Ave, Toronto, ON, Canada",
+    "spaces": 67,
+    "status": "failed"
+  },
+  "404": {
+    "address": "95 Beecroft Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 404,
+    "query": "95 Beecroft Rd, Toronto, ON, Canada",
+    "spaces": 386,
+    "status": "failed"
+  },
+  "41": {
+    "address": "7 Norton Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 41,
+    "query": "7 Norton Ave, Toronto, ON, Canada",
+    "spaces": 62,
+    "status": "failed"
+  },
+  "411": {
+    "address": "1880 Avenue Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 411,
+    "query": "1880 Avenue Rd, Toronto, ON, Canada",
+    "spaces": 32,
+    "status": "failed"
+  },
+  "412": {
+    "address": "11 Finch Ave W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 412,
+    "query": "11 Finch Ave W, Toronto, ON, Canada",
+    "spaces": 62,
+    "status": "failed"
+  },
+  "414": {
+    "address": "3885 Yonge St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 414,
+    "query": "3885 Yonge St, Toronto, ON, Canada",
+    "spaces": 139,
+    "status": "failed"
+  },
+  "418": {
+    "address": "68 Sheppard Ave W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 418,
+    "query": "68 Sheppard Ave W, Toronto, ON, Canada",
+    "spaces": 30,
+    "status": "failed"
+  },
+  "42": {
+    "address": "91 Via Italia",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 42,
+    "query": "91 Via Italia, Toronto, ON, Canada",
+    "spaces": 169,
+    "status": "failed"
+  },
+  "426": {
+    "address": "90 Ethennonnhawahstihnen' Ln",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 426,
+    "query": "90 Ethennonnhawahstihnen' Ln, Toronto, ON, Canada",
+    "spaces": 186,
+    "status": "failed"
+  },
+  "43": {
+    "address": "2 Church St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 43,
+    "query": "2 Church St, Toronto, ON, Canada",
+    "spaces": 1972,
+    "status": "failed"
+  },
+  "44": {
+    "address": "14 Fuller Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 44,
+    "query": "14 Fuller Ave, Toronto, ON, Canada",
+    "spaces": 42,
+    "status": "failed"
+  },
+  "45": {
+    "address": "111 Broadview Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 45,
+    "query": "111 Broadview Ave, Toronto, ON, Canada",
+    "spaces": 92,
+    "status": "failed"
+  },
+  "47": {
+    "address": "125 Burnaby Blvd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 47,
+    "query": "125 Burnaby Blvd, Toronto, ON, Canada",
+    "spaces": 155,
+    "status": "failed"
+  },
+  "48": {
+    "address": "85 Lee Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 48,
+    "query": "85 Lee Ave, Toronto, ON, Canada",
+    "spaces": 68,
+    "status": "failed"
+  },
+  "49": {
+    "address": "30 Roehampton Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 49,
+    "query": "30 Roehampton Ave, Toronto, ON, Canada",
+    "spaces": 187,
+    "status": "failed"
+  },
+  "5": {
+    "address": "15 Wellesley St E",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 5,
+    "query": "15 Wellesley St E, Toronto, ON, Canada",
+    "spaces": 126,
+    "status": "failed"
+  },
+  "500": {
+    "address": "7 Jackson Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 500,
+    "query": "7 Jackson Ave, Toronto, ON, Canada",
+    "spaces": 40,
+    "status": "failed"
+  },
+  "501": {
+    "address": "11 Grenview Blvd N",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 501,
+    "query": "11 Grenview Blvd N, Toronto, ON, Canada",
+    "spaces": 83,
+    "status": "failed"
+  },
+  "502": {
+    "address": "342 Prince Edward Dr N",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 502,
+    "query": "342 Prince Edward Dr N, Toronto, ON, Canada",
+    "spaces": 43,
+    "status": "failed"
+  },
+  "503": {
+    "address": "12 Willingdon Blvd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 503,
+    "query": "12 Willingdon Blvd, Toronto, ON, Canada",
+    "spaces": 64,
+    "status": "failed"
+  },
+  "504": {
+    "address": "9 Willingdon Blvd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 504,
+    "query": "9 Willingdon Blvd, Toronto, ON, Canada",
+    "spaces": 116,
+    "status": "failed"
+  },
+  "505": {
+    "address": "934 Royal York Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 505,
+    "query": "934 Royal York Rd, Toronto, ON, Canada",
+    "spaces": 11,
+    "status": "failed"
+  },
+  "506": {
+    "address": "140 Fifth St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 506,
+    "query": "140 Fifth St, Toronto, ON, Canada",
+    "spaces": 52,
+    "status": "failed"
+  },
+  "507": {
+    "address": "66 Third St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 507,
+    "query": "66 Third St, Toronto, ON, Canada",
+    "spaces": 24,
+    "status": "failed"
+  },
+  "508": {
+    "address": "128 Eight St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 508,
+    "query": "128 Eight St, Toronto, ON, Canada",
+    "spaces": 58,
+    "status": "failed"
+  },
+  "51": {
+    "address": "365 Lippincott St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 51,
+    "query": "365 Lippincott St, Toronto, ON, Canada",
+    "spaces": 136,
+    "status": "failed"
+  },
+  "510": {
+    "address": "3239 Lake Shore Blvd W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 510,
+    "query": "3239 Lake Shore Blvd W, Toronto, ON, Canada",
+    "spaces": 24,
+    "status": "failed"
+  },
+  "511": {
+    "address": "120 Sixth St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 511,
+    "query": "120 Sixth St, Toronto, ON, Canada",
+    "spaces": 58,
+    "status": "failed"
+  },
+  "512": {
+    "address": "3220 Bloor St W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 512,
+    "query": "3220 Bloor St W, Toronto, ON, Canada",
+    "spaces": 68,
+    "status": "failed"
+  },
+  "513": {
+    "address": "575 Royal York Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 513,
+    "query": "575 Royal York Rd, Toronto, ON, Canada",
+    "spaces": 28,
+    "status": "failed"
+  },
+  "517": {
+    "address": "16 Superior Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 517,
+    "query": "16 Superior Ave, Toronto, ON, Canada",
+    "spaces": 23,
+    "status": "failed"
+  },
+  "519": {
+    "address": "5 Dayton Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 519,
+    "query": "5 Dayton Ave, Toronto, ON, Canada",
+    "spaces": 16,
+    "status": "failed"
+  },
+  "52": {
+    "address": "40 York St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 52,
+    "query": "40 York St, Toronto, ON, Canada",
+    "spaces": 311,
+    "status": "failed"
+  },
+  "520": {
+    "address": "16 Royalavon Cres",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 520,
+    "query": "16 Royalavon Cres, Toronto, ON, Canada",
+    "spaces": 59,
+    "status": "failed"
+  },
+  "521": {
+    "address": "7 Monkton Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 521,
+    "query": "7 Monkton Ave, Toronto, ON, Canada",
+    "spaces": 25,
+    "status": "failed"
+  },
+  "53": {
+    "address": "803 Richmond St W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 53,
+    "query": "803 Richmond St W, Toronto, ON, Canada",
+    "spaces": 48,
+    "status": "failed"
+  },
+  "532": {
+    "address": "14 Barkwin Dr",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 532,
+    "query": "14 Barkwin Dr, Toronto, ON, Canada",
+    "spaces": 23,
+    "status": "failed"
+  },
+  "533": {
+    "address": "2300 LAKE SHORE Blvd W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 533,
+    "query": "2300 LAKE SHORE Blvd W, Toronto, ON, Canada",
+    "spaces": 24,
+    "status": "failed"
+  },
+  "55": {
+    "address": "23 Bedford Park Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 55,
+    "query": "23 Bedford Park Ave, Toronto, ON, Canada",
+    "spaces": 42,
+    "status": "failed"
+  },
+  "58": {
+    "address": "9 Bedford Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 58,
+    "query": "9 Bedford Rd, Toronto, ON, Canada",
+    "spaces": 283,
+    "status": "failed"
+  },
+  "59": {
+    "address": "9 Bedford Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 59,
+    "query": "9 Bedford Rd, Toronto, ON, Canada",
+    "spaces": 99,
+    "status": "failed"
+  },
+  "600": {
+    "address": "850 Coxwell Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 600,
+    "query": "850 Coxwell Ave, Toronto, ON, Canada",
+    "spaces": 18,
+    "status": "failed"
+  },
+  "602": {
+    "address": "1503 Bayview Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 602,
+    "query": "1503 Bayview Ave, Toronto, ON, Canada",
+    "spaces": 24,
+    "status": "failed"
+  },
+  "64": {
+    "address": "265 Durie St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 64,
+    "query": "265 Durie St, Toronto, ON, Canada",
+    "spaces": 144,
+    "status": "failed"
+  },
+  "650": {
+    "address": "16 John St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 650,
+    "query": "16 John St, Toronto, ON, Canada",
+    "spaces": 76,
+    "status": "failed"
+  },
+  "651": {
+    "address": "1169 Weston Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 651,
+    "query": "1169 Weston Rd, Toronto, ON, Canada",
+    "spaces": 36,
+    "status": "failed"
+  },
+  "652": {
+    "address": "301 Scott Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 652,
+    "query": "301 Scott Rd, Toronto, ON, Canada",
+    "spaces": 10,
+    "status": "failed"
+  },
+  "653": {
+    "address": "17 Riverview Gdns",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 653,
+    "query": "17 Riverview Gdns, Toronto, ON, Canada",
+    "spaces": 95,
+    "status": "failed"
+  },
+  "654": {
+    "address": "16 Riverview Gdns",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 654,
+    "query": "16 Riverview Gdns, Toronto, ON, Canada",
+    "spaces": 59,
+    "status": "failed"
+  },
+  "655": {
+    "address": "168 Chiltern Hill Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 655,
+    "query": "168 Chiltern Hill Rd, Toronto, ON, Canada",
+    "spaces": 68,
+    "status": "failed"
+  },
+  "657": {
+    "address": "271 Scarlett Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 657,
+    "query": "271 Scarlett Rd, Toronto, ON, Canada",
+    "spaces": 11,
+    "status": "failed"
+  },
+  "658": {
+    "address": "2054 Dufferin St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 658,
+    "query": "2054 Dufferin St, Toronto, ON, Canada",
+    "spaces": 49,
+    "status": "failed"
+  },
+  "660": {
+    "address": "406 Oakwood Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 660,
+    "query": "406 Oakwood Ave, Toronto, ON, Canada",
+    "spaces": 17,
+    "status": "failed"
+  },
+  "661": {
+    "address": "433 Rogers Rd",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 661,
+    "query": "433 Rogers Rd, Toronto, ON, Canada",
+    "spaces": 28,
+    "status": "failed"
+  },
+  "663": {
+    "address": "9 Shortt St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 663,
+    "query": "9 Shortt St, Toronto, ON, Canada",
+    "spaces": 138,
+    "status": "failed"
+  },
+  "664": {
+    "address": "1607 EGLINTON Ave W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 664,
+    "query": "1607 EGLINTON Ave W, Toronto, ON, Canada",
+    "spaces": 33,
+    "status": "failed"
+  },
+  "667": {
+    "address": "1531 Eglinton Ave W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 667,
+    "query": "1531 Eglinton Ave W, Toronto, ON, Canada",
+    "spaces": 20,
+    "status": "failed"
+  },
+  "674": {
+    "address": "2623 Eglinton Ave W",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 674,
+    "query": "2623 Eglinton Ave W, Toronto, ON, Canada",
+    "spaces": 12,
+    "status": "failed"
+  },
+  "68": {
+    "address": "20 St Andrew St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 68,
+    "query": "20 St Andrew St, Toronto, ON, Canada",
+    "spaces": 417,
+    "status": "failed"
+  },
+  "700": {
+    "address": "101 Grangeway Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 700,
+    "query": "101 Grangeway Ave, Toronto, ON, Canada",
+    "spaces": 255,
+    "status": "failed"
+  },
+  "701": {
+    "address": "197 Blantyre Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 701,
+    "query": "197 Blantyre Ave, Toronto, ON, Canada",
+    "spaces": 83,
+    "status": "failed"
+  },
+  "706": {
+    "address": "284 Milner Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 706,
+    "query": "284 Milner Ave, Toronto, ON, Canada",
+    "spaces": 92,
+    "status": "failed"
+  },
+  "710": {
+    "address": "40 Bushby Dr",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 710,
+    "query": "40 Bushby Dr, Toronto, ON, Canada",
+    "spaces": 215,
+    "status": "failed"
+  },
+  "72": {
+    "address": "92 Front St E",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 72,
+    "query": "92 Front St E, Toronto, ON, Canada",
+    "spaces": 250,
+    "status": "failed"
+  },
+  "78": {
+    "address": "35 Erindale Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 78,
+    "query": "35 Erindale Ave, Toronto, ON, Canada",
+    "spaces": 94,
+    "status": "failed"
+  },
+  "79": {
+    "address": "405 Sherbourne St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 79,
+    "query": "405 Sherbourne St, Toronto, ON, Canada",
+    "spaces": 91,
+    "status": "failed"
+  },
+  "80": {
+    "address": "400 Keele St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 80,
+    "query": "400 Keele St, Toronto, ON, Canada",
+    "spaces": 35,
+    "status": "failed"
+  },
+  "81": {
+    "address": "695 Lansdowne Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 81,
+    "query": "695 Lansdowne Ave, Toronto, ON, Canada",
+    "spaces": 16,
+    "status": "failed"
+  },
+  "82": {
+    "address": "9 Emerson Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 82,
+    "query": "9 Emerson Ave, Toronto, ON, Canada",
+    "spaces": 49,
+    "status": "failed"
+  },
+  "84": {
+    "address": "9 Salem Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 84,
+    "query": "9 Salem Ave, Toronto, ON, Canada",
+    "spaces": 33,
+    "status": "failed"
+  },
+  "85": {
+    "address": "557 Palmerston Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 85,
+    "query": "557 Palmerston Ave, Toronto, ON, Canada",
+    "spaces": 55,
+    "status": "failed"
+  },
+  "87": {
+    "address": "14 Arundel Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 87,
+    "query": "14 Arundel Ave, Toronto, ON, Canada",
+    "spaces": 37,
+    "status": "failed"
+  },
+  "88": {
+    "address": "25 Ferrier Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 88,
+    "query": "25 Ferrier Ave, Toronto, ON, Canada",
+    "spaces": 46,
+    "status": "failed"
+  },
+  "90": {
+    "address": "17 Eaton Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 90,
+    "query": "17 Eaton Ave, Toronto, ON, Canada",
+    "spaces": 30,
+    "status": "failed"
+  },
+  "91": {
+    "address": "265 Armadale Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 91,
+    "query": "265 Armadale Ave, Toronto, ON, Canada",
+    "spaces": 144,
+    "status": "failed"
+  },
+  "93": {
+    "address": "675 Manning Ave",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 93,
+    "query": "675 Manning Ave, Toronto, ON, Canada",
+    "spaces": 49,
+    "status": "failed"
+  },
+  "96": {
+    "address": "2 Portland St",
+    "error": "429 Client Error: Too Many Requests for url: https://places.googleapis.com/v1/places:searchText",
+    "lat": null,
+    "lon": null,
+    "park_num": 96,
+    "query": "2 Portland St, Toronto, ON, Canada",
+    "spaces": 37,
+    "status": "failed"
+  }
+}
