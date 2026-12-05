@@ -18,16 +18,18 @@ from __future__ import annotations
 
 import argparse
 import csv
+import math
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import geocache
 import sensors
+from daily_curve import occupancy_fraction, peak_fraction
 from data_structs import AddressStruct, DEFAULT_COLUMNS
 from geocache import GeoEntry
 
@@ -143,6 +145,7 @@ class LotContext:
     origin: tuple[float, float]        # (lat, lon) the request was about
     when: datetime                     # the time the person wants to park (tz-aware)
     now: datetime                      # when the request was made (tz-aware)
+    when_given: bool = False           # True if the client sent an arrival time; it is then used as is
 
     @property
     def horizon_min(self) -> float:
@@ -178,32 +181,121 @@ class LotRecommendation:
     reason: str = ""
 
 
+# Tunables -----------------------------------------------------------------
+DRIVE_KMH = 20.0                 # downtown average speed
+DETOUR_FACTOR = 1.3              # road distance / straight-line distance
+LIVE_TAU_MIN = 120.0             # live weight = exp(-horizon / tau): 0.88 at 15 min, 0.5 at ~83 min, 0.14 at 4 h
+DEGRADED_LIVE_FACTOR = 0.5       # a board reporting "degraded" counts half
+FLOW_WINDOW_MIN = 15.0           # observed arrival/departure rates are trusted this far ahead
+LIVE_SOURCE_W = 0.75             # weight >= this -> source "live_sensor"; below MIN_BLEND_W -> "historical"
+MIN_BLEND_W = 0.10
+GREEN_P, AMBER_P = 0.80, 0.40    # p_space_available thresholds for the LED colour
+SEARCH_PENALTY_MIN = 12.0        # minutes lost if the lot turns out to be full (circle, go elsewhere)
+TREND_BAND = 0.03                # change in occupancy (fraction of capacity) before "filling"/"emptying"
+
+
+def _normal_cdf(x: float) -> float:
+    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+
+
 def calculate(ctx: LotContext) -> LotRecommendation:
-    """EMPTY: turn one lot's inputs into a suggestion.
+    """Turn one lot's inputs into a suggestion.
 
-    Inputs on ctx:
-        ctx.history                  past quarters (peak %, capacity)
-        ctx.history.for_quarter(ctx.quarter)   same season in other years
-        ctx.realtime.reading         live occupied/capacity/last entry+exit, or None
-        ctx.realtime.flow_per_min    observed (arrivals, departures) per minute, or None
-        ctx.distance_m, ctx.when, ctx.now, ctx.horizon_min
-
-    To fill in on the returned LotRecommendation: eta_min, est_free_now, est_free_at_arrival,
-    p_space_available, confidence, trend, status, score, reason, and `source`.
+    Live sensor data is precise about *now*, history is only an average, so a fresh reading
+    is the anchor: occupancy at arrival = live count + expected change until then, and that
+    live-anchored estimate is weighted by exp(-horizon / LIVE_TAU_MIN) against the purely
+    historical one. A far-off time is therefore effectively historical.
     """
-    reading = ctx.realtime.reading
+    lot, hist, reading = ctx.lot, ctx.history, ctx.realtime.reading
+
+    # Capacity: a board's own count beats the CSV.
+    live_ok = reading is not None and reading.is_fresh(ctx.now.timestamp())
+    capacity = (reading.capacity if reading else None) or lot.spaces or (hist.capacity if hist else None)
+    if not capacity:
+        return LotRecommendation(
+            park_num=lot.park_num, address=lot.address, lat=lot.lat, lon=lot.lon,
+            distance_m=ctx.distance_m, total_spaces=None, when=ctx.when,
+            reason="no capacity known for this lot")
+
+    # Drive time and the moment the car actually arrives.
+    eta_min = max(1.0, ctx.distance_m * DETOUR_FACTOR / 1000.0 / DRIVE_KMH * 60.0)
+    # A client-sent arrival time is used as is; with none, assume the person leaves now and drives.
+    arrival = max(ctx.when, ctx.now) if ctx.when_given else ctx.now + timedelta(minutes=eta_min)
+    h = max((arrival - ctx.now).total_seconds() / 60.0, 0.0)        # minutes until arrival
+
+    # Historical estimate: quarterly peak x time-of-day shape.
+    def hist_occ(t: datetime) -> float:
+        q = (t.month - 1) // 3 + 1
+        return capacity * occupancy_fraction(peak_fraction(hist, q), t)
+
+    have_hist = hist is not None and bool(hist.valid_records)
+    hist_arrival = hist_occ(arrival)
+    hist_now = hist_occ(ctx.now)
+
+    offset = 0.0
+    if live_ok:
+        occ_now = float(reading.occupied)
+        # Change between now and arrival: observed net flow for the first stretch, curve after that.
+        flow = ctx.realtime.flow_per_min
+        near = min(h, FLOW_WINDOW_MIN)
+        if flow is not None:
+            delta = (flow[0] - flow[1]) * near
+        else:
+            delta = hist_occ(ctx.now + timedelta(minutes=near)) - hist_now
+        if h > near:
+            delta += hist_occ(arrival) - hist_occ(ctx.now + timedelta(minutes=near))
+        live_arrival = min(max(occ_now + delta, 0.0), capacity)
+        offset = live_arrival - occ_now
+
+        w = math.exp(-h / LIVE_TAU_MIN)
+        if reading.status == "degraded":
+            w *= DEGRADED_LIVE_FACTOR
+        occ_arrival = w * live_arrival + (1.0 - w) * hist_arrival
+        source = "live_sensor" if w >= LIVE_SOURCE_W else "blended" if w >= MIN_BLEND_W else "historical"
+        data_age = max(reading.age_s(ctx.now.timestamp()), 0.0)
+    else:
+        occ_now, occ_arrival, w, source, data_age = hist_now, hist_arrival, 0.0, "historical", None
+
+    occ_arrival = min(max(occ_arrival, 0.0), float(capacity))
+    est_free_now = max(round(capacity - occ_now), 0)
+    est_free_at_arrival = max(round(capacity - occ_arrival), 0)
+
+    # Chance of at least one free space: normal error around the estimate, wider when it is mostly history.
+    sigma = max(1.5, capacity * (0.03 + 0.17 * (1.0 - w)))
+    p_space = _normal_cdf((capacity - 0.5 - occ_arrival) / sigma)
+
+    change = (occ_arrival - occ_now) / capacity
+    trend = "filling" if change > TREND_BAND else "emptying" if change < -TREND_BAND else "steady"
+
+    hist_conf = 0.15 if not have_hist else min(0.25 + 0.04 * len(hist.valid_records), 0.55)
+    confidence = w * 0.95 + (1.0 - w) * hist_conf
+
+    if not live_ok and not have_hist:
+        status: Literal["GREEN", "AMBER", "RED", "UNKNOWN"] = "UNKNOWN"
+    else:
+        status = "GREEN" if p_space >= GREEN_P else "AMBER" if p_space >= AMBER_P else "RED"
+
+    score = eta_min + (1.0 - p_space) * SEARCH_PENALTY_MIN
+
+    if live_ok:
+        reason = (f"live {reading.occupied}/{capacity} full ({data_age:.0f}s old), expected {offset:+.0f} cars "
+                  f"by arrival in {h:.0f} min, {w:.0%} weight on live")
+    elif reading is not None:
+        reason = "sensor reading is stale or offline; using history"
+    elif ctx.realtime.sensor_expected:
+        reason = "sensor not responding; using history"
+    else:
+        reason = "no sensor at this lot; using history"
+    if not have_hist and not live_ok:
+        reason = "no history or live data for this lot"
+
     return LotRecommendation(
-        park_num=ctx.lot.park_num,
-        address=ctx.lot.address,
-        lat=ctx.lot.lat,
-        lon=ctx.lot.lon,
-        distance_m=ctx.distance_m,
-        total_spaces=ctx.lot.spaces,
-        when=ctx.when,
-        source="live_sensor" if reading else "historical",
-        data_age_s=reading.age_s(ctx.now.timestamp()) if reading else None,
-        reason="not calculated yet",
-    )
+        park_num=lot.park_num, address=lot.address, lat=lot.lat, lon=lot.lon,
+        distance_m=ctx.distance_m, total_spaces=capacity, when=ctx.when,
+        source=source, data_age_s=data_age,
+        eta_min=round(eta_min, 1), est_free_now=est_free_now, est_free_at_arrival=est_free_at_arrival,
+        p_space_available=round(p_space, 3), confidence=round(confidence, 2), trend=trend,
+        status=status, score=round(score, 1), reason=reason)
 
 
 # --------------------------------------------------------------------------
@@ -223,6 +315,7 @@ def build_contexts(location: Location, when: datetime | None = None, *, n: int =
                    backend: str | None = None) -> list[LotContext]:
     """Steps 1-3: locate, find the n nearest lots, gather history + realtime for each."""
     now = datetime.now(LOCAL_TZ)
+    given = when is not None
     when = now if when is None else _aware(when)
 
     lots = geocache.load_geocache()
@@ -238,7 +331,7 @@ def build_contexts(location: Location, when: datetime | None = None, *, n: int =
 
     return [
         LotContext(lot=g, distance_m=d, history=history.get(g.park_num), realtime=rt,
-                   origin=origin, when=when, now=now)
+                   origin=origin, when=when, now=now, when_given=given)
         for (g, d), rt in zip(nearest, live)
     ]
 
@@ -303,7 +396,10 @@ def main() -> None:
         print(f"{i}. CP{ctx.lot.park_num}  {ctx.distance_m:.0f} m  {ctx.lot.address}  ({ctx.lot.spaces} spaces)")
         for line in _describe_inputs(ctx):
             print(f"     {line}")
-        print(f"     result  : status={rec.status} score={rec.score} source={rec.source}  ({rec.reason})")
+        print(f"     result  : {rec.status} score={rec.score} eta={rec.eta_min}min  free now={rec.est_free_now} "
+              f"at arrival={rec.est_free_at_arrival}  p={rec.p_space_available} conf={rec.confidence} "
+              f"{rec.trend} [{rec.source}]")
+        print(f"     why     : {rec.reason}")
 
 
 if __name__ == "__main__":

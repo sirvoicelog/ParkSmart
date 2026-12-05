@@ -50,13 +50,31 @@ class SensorNode:
     def url(self) -> str:
         return f"http://{self.host}:{self.port}{self.path}"
 
+    @property
+    def is_fake(self) -> bool:
+        """No HTTP: answer from fakesensor.py. True for host "fake" or "local"."""
+        return self.host in FAKE_HOSTS
+
+
+FAKE_HOSTS = ("fake", "local")
 
 # lot_id -> node. PLACEHOLDERS: set the real hosts (or export PARKSMART_LOT1_HOST etc.)
 # and choose which two real lots the boards stand in for.
-SENSOR_NODES: dict[str, SensorNode] = {
+# Tip: export PARKSMART_LOT1_HOST=fake to make a real board's lot answer from fakesensor.py.
+REAL_SENSOR_NODES: dict[str, SensorNode] = {
     "lot_1": SensorNode(park_num=1, host=os.getenv("PARKSMART_LOT1_HOST", "192.168.1.51")),  # ESP32-S3
     "lot_2": SensorNode(park_num=3, host=os.getenv("PARKSMART_LOT2_HOST", "192.168.1.52")),  # Arduino
 }
+
+# Lots with NO hardware that answer from fakesensor.py instead of over HTTP (near CP1 downtown).
+# Set PARKSMART_FAKE_SENSORS=0 to switch them all off; PARKSMART_FAKE_PARKS="5,304,215" to pick others.
+USE_LOCAL_FAKES = os.getenv("PARKSMART_FAKE_SENSORS", "1") != "0"
+FAKE_PARK_NUMS = tuple(int(x) for x in os.getenv("PARKSMART_FAKE_PARKS", "5,304,215").split(",") if x.strip())
+LOCALLY_FAKE_SENSORS: dict[str, SensorNode] = {
+    f"fake_{n}": SensorNode(park_num=n, host="fake") for n in FAKE_PARK_NUMS
+} if USE_LOCAL_FAKES else {}
+
+SENSOR_NODES: dict[str, SensorNode] = {**REAL_SENSOR_NODES, **LOCALLY_FAKE_SENSORS}
 
 
 @dataclass(frozen=True)
@@ -168,9 +186,13 @@ def fetch_reading(lot_id: str, *, timeout_s: float = DEFAULT_TIMEOUT_S) -> Senso
     if node is None:
         return None
     try:
-        resp = requests.get(node.url, timeout=timeout_s)
-        resp.raise_for_status()
-        reading = parse_payload(lot_id, resp.json())
+        if node.is_fake:
+            import fakesensor                      # lazy: fakesensor imports sensors
+            reading = parse_payload(lot_id, fakesensor.fake_status(node.park_num))
+        else:
+            resp = requests.get(node.url, timeout=timeout_s)
+            resp.raise_for_status()
+            reading = parse_payload(lot_id, resp.json())
     except (requests.RequestException, ValueError):  # SensorPayloadError and bad JSON are ValueErrors
         return None
     _store(reading)
