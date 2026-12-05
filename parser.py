@@ -17,10 +17,12 @@ from data_structs import (
     SUFFIX_TO_CODE,
 )
 
-TEXT_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
+__all__ = ["get_near_lots"]
+
+_TEXT_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
 
 
-class GooglePlacesFetchError(RuntimeError):
+class _GooglePlacesFetchError(RuntimeError):
     """Raised when the Google Places API request fails or returns an invalid payload."""
 
 
@@ -107,7 +109,7 @@ def get_near_lots(
 
     try:
         response = requests.post(
-            TEXT_SEARCH_URL,
+            _TEXT_SEARCH_URL,
             json=payload,
             headers=headers,
             timeout=timeout_s,
@@ -117,12 +119,12 @@ def get_near_lots(
         detail = ""
         if exc.response is not None:
             detail = f" ({exc.response.status_code}: {exc.response.text})"
-        raise GooglePlacesFetchError(f"Google Places searchText failed{detail}") from exc
+        raise _GooglePlacesFetchError(f"Google Places searchText failed{detail}") from exc
 
     data = response.json()
     places = data.get("places", [])
     if not isinstance(places, list):
-        raise GooglePlacesFetchError("Unexpected response format: 'places' is not a list.")
+        raise _GooglePlacesFetchError("Unexpected response format: 'places' is not a list.")
 
     results: list[AddressStruct] = []
     for place in places[:num_lots]:
@@ -130,15 +132,3 @@ def get_near_lots(
         if formatted:
             results.append(_parse_formatted_address(formatted))
     return results
-
-
-if __name__ == "__main__":
-    target = AddressStruct(
-        street_num=20,
-        street_name="Charles",
-        street_type=0,  # SUFFIX_ST
-        street_dir=2,   # DIR_E
-    )
-    nearby = get_near_lots(target, 3)
-    for item in nearby:
-        print(item)
