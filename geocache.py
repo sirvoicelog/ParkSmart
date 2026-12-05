@@ -5,9 +5,15 @@ Car Park Number). After that, the app never needs the Maps API to look up its
 own lots -- it just calls load_geocache() / nearest_lots().
 
 Usage:
-    python geocache.py --dry-run     # print the queries, no API key needed
-    python geocache.py               # geocode anything not cached yet
-    python geocache.py --refresh     # re-geocode everything
+    python geocache.py --dry-run                 # print the queries, no API key needed
+    python geocache.py                           # geocode anything not cached yet
+    python geocache.py --refresh                 # re-geocode everything
+    python geocache.py --backend nominatim       # free OpenStreetMap geocoder, no key
+
+Backends:
+    geocoding  Google Geocoding API (default). Needs "Geocoding API" enabled on your key's project.
+    places     Google Places Text Search (New). Pricier SKU with much lower default quotas.
+    nominatim  OpenStreetMap, no key. Limited to 1 request/sec by its usage policy (handled here).
 """
 from __future__ import annotations
 
@@ -120,18 +126,74 @@ def build_query(address: str) -> str:
 
 
 # --------------------------------------------------------------------------
-# Geocoding (Google Places "searchText", same API mapsAPIfetcher already uses)
+# Geocoding backends
 # --------------------------------------------------------------------------
+GEOCODING_URL = "https://maps.googleapis.com/maps/api/geocode/json"
+NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
+
+BACKENDS = ("geocoding", "places", "nominatim")
+DEFAULT_BACKEND = "geocoding"
+DEFAULT_DELAY_S = {"geocoding": 0.1, "places": 1.0, "nominatim": 1.1}  # pause between lots
+MAX_CONSECUTIVE_API_ERRORS = 3   # stop the run instead of burning through every lot
+MAX_RETRIES = 3                  # per request, on 429/5xx, with exponential backoff (2s, 4s, 8s)
+
+
 class GeocodeError(RuntimeError):
-    pass
+    """Any geocoding failure."""
+
+
+class NoResultError(GeocodeError):
+    """The API worked but found nothing for this address (a data problem, not an API problem)."""
+
+
+class RateLimitError(GeocodeError):
+    """HTTP 429 / OVER_QUERY_LIMIT that survived all retries."""
 
 
 def _in_toronto(lat: float, lon: float) -> bool:
     return TORONTO_LAT[0] <= lat <= TORONTO_LAT[1] and TORONTO_LON[0] <= lon <= TORONTO_LON[1]
 
 
-def geocode_query(query: str, *, api_key: str, timeout_s: float = 10.0) -> dict[str, Any]:
-    """Geocode one free-text address. Returns {lat, lon, formatted_address}."""
+def _error_detail(resp: requests.Response) -> str:
+    """Pull Google's real error message out of a failed response (it says WHY)."""
+    try:
+        body = resp.json()
+        err = body.get("error") if isinstance(body, dict) else None
+        if isinstance(err, dict):
+            return f"{err.get('status', '')}: {err.get('message', '')}".strip(": ")
+        if isinstance(body, dict) and body.get("error_message"):
+            return str(body["error_message"])
+    except ValueError:
+        pass
+    return resp.text[:300]
+
+
+def _request(method: str, url: str, *, timeout_s: float, **kwargs: Any) -> requests.Response:
+    """HTTP call with retry/backoff on 429 and 5xx, honouring Retry-After."""
+    last = ""
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            resp = requests.request(method, url, timeout=timeout_s, **kwargs)
+        except requests.RequestException as exc:
+            raise GeocodeError(f"network error: {exc}") from exc
+        if resp.status_code == 429 or resp.status_code >= 500:
+            last = f"HTTP {resp.status_code}: {_error_detail(resp)}"
+            if attempt < MAX_RETRIES:
+                retry_after = resp.headers.get("Retry-After", "")
+                wait = float(retry_after) if retry_after.replace(".", "", 1).isdigit() else 2.0 * 2 ** attempt
+                print(f"    {last} -- retrying in {wait:.0f}s ({attempt + 1}/{MAX_RETRIES})")
+                time.sleep(wait)
+                continue
+            if resp.status_code == 429:
+                raise RateLimitError(last)
+            raise GeocodeError(last)
+        if resp.status_code >= 400:
+            raise GeocodeError(f"HTTP {resp.status_code}: {_error_detail(resp)}")
+        return resp
+    raise GeocodeError(last or "request failed")  # unreachable, keeps type-checkers happy
+
+
+def _geocode_places(query: str, *, api_key: str, timeout_s: float) -> dict[str, Any]:
     payload = {
         "textQuery": query,
         "maxResultCount": 1,
@@ -147,37 +209,82 @@ def geocode_query(query: str, *, api_key: str, timeout_s: float = 10.0) -> dict[
         "X-Goog-Api-Key": api_key,
         "X-Goog-FieldMask": "places.location,places.formattedAddress",
     }
-    try:
-        resp = requests.post(TEXT_SEARCH_URL, json=payload, headers=headers, timeout=timeout_s)
-        resp.raise_for_status()
-    except requests.RequestException as exc:
-        raise GeocodeError(str(exc)) from exc
-
+    resp = _request("POST", TEXT_SEARCH_URL, timeout_s=timeout_s, json=payload, headers=headers)
     places = resp.json().get("places") or []
     if not places:
-        raise GeocodeError("no results")
+        raise NoResultError("no results")
     loc = places[0].get("location") or {}
     if "latitude" not in loc or "longitude" not in loc:
-        raise GeocodeError("result had no location")
-    return {
-        "lat": float(loc["latitude"]),
-        "lon": float(loc["longitude"]),
-        "formatted_address": places[0].get("formattedAddress", ""),
+        raise NoResultError("result had no location")
+    return {"lat": float(loc["latitude"]), "lon": float(loc["longitude"]),
+            "formatted_address": places[0].get("formattedAddress", "")}
+
+
+def _geocode_google(query: str, *, api_key: str, timeout_s: float) -> dict[str, Any]:
+    params = {
+        "address": query,
+        "key": api_key,
+        "region": "ca",
+        "bounds": f"{TORONTO_LAT[0]},{TORONTO_LON[0]}|{TORONTO_LAT[1]},{TORONTO_LON[1]}",
     }
+    resp = _request("GET", GEOCODING_URL, timeout_s=timeout_s, params=params)
+    body = resp.json()
+    status = body.get("status", "")
+    if status == "ZERO_RESULTS":
+        raise NoResultError("no results")
+    if status == "OVER_QUERY_LIMIT":
+        raise RateLimitError(f"OVER_QUERY_LIMIT: {body.get('error_message', '')}".strip(": "))
+    if status != "OK":  # REQUEST_DENIED (API not enabled / key restricted), INVALID_REQUEST, ...
+        raise GeocodeError(f"{status}: {body.get('error_message', '')}".strip(": "))
+    top = body["results"][0]
+    loc = top["geometry"]["location"]
+    return {"lat": float(loc["lat"]), "lon": float(loc["lng"]),
+            "formatted_address": top.get("formatted_address", "")}
 
 
-def geocode_address(address: AddressStruct, *, api_key: str | None = None) -> tuple[float, float]:
-    """Geocode a *user-entered* address (the one live lookup the app still needs)."""
+def _geocode_nominatim(query: str, *, timeout_s: float) -> dict[str, Any]:
+    contact = os.getenv("PARKSMART_CONTACT", "").strip()
+    headers = {"User-Agent": f"ParkSmart-student-project/0.1 ({contact or 'no-contact-set'})"}
+    params = {
+        "q": query,
+        "format": "jsonv2",
+        "limit": 1,
+        "countrycodes": "ca",
+        "viewbox": f"{TORONTO_LON[0]},{TORONTO_LAT[1]},{TORONTO_LON[1]},{TORONTO_LAT[0]}",
+        "bounded": 1,
+    }
+    resp = _request("GET", NOMINATIM_URL, timeout_s=timeout_s, params=params, headers=headers)
+    hits = resp.json()
+    if not hits:
+        raise NoResultError("no results")
+    return {"lat": float(hits[0]["lat"]), "lon": float(hits[0]["lon"]),
+            "formatted_address": hits[0].get("display_name", "")}
+
+
+def geocode_query(query: str, *, api_key: str | None = None, backend: str = DEFAULT_BACKEND,
+                  timeout_s: float = 10.0) -> dict[str, Any]:
+    """Geocode one free-text address. Returns {lat, lon, formatted_address}."""
+    if backend not in BACKENDS:
+        raise ValueError(f"unknown backend {backend!r}; choose from {BACKENDS}")
+    if backend == "nominatim":
+        return _geocode_nominatim(query, timeout_s=timeout_s)
     key = (api_key or os.getenv("GOOGLE_MAPS_API_KEY") or "").strip()
     if not key:
-        raise ValueError("Missing Google Maps API key. Set GOOGLE_MAPS_API_KEY or pass api_key.")
+        raise ValueError("Missing Google Maps API key. Set GOOGLE_MAPS_API_KEY or use --backend nominatim.")
+    fn = _geocode_places if backend == "places" else _geocode_google
+    return fn(query, api_key=key, timeout_s=timeout_s)
+
+
+def geocode_address(address: AddressStruct, *, api_key: str | None = None,
+                    backend: str = DEFAULT_BACKEND) -> tuple[float, float]:
+    """Geocode a *user-entered* address (the one live lookup the app still needs)."""
     text = _address_string(
         address.street_num if isinstance(address.street_num, int) else None,
         address.street_name if isinstance(address.street_name, str) else "",
         address.street_type if isinstance(address.street_type, int) else None,
         address.street_dir if isinstance(address.street_dir, int) else None,
     )
-    result = geocode_query(build_query(text), api_key=key)
+    result = geocode_query(build_query(text), api_key=api_key, backend=backend)
     return result["lat"], result["lon"]
 
 
@@ -194,29 +301,34 @@ class GeoEntry:
     status: str  # "ok" | "out_of_bounds" | "failed"
 
 
-def _read_cache(path: Path = CACHE_PATH) -> dict[str, dict[str, Any]]:
+def _read_cache(path: Path | None = None) -> dict[str, dict[str, Any]]:
+    path = path or CACHE_PATH
     if not path.exists():
         return {}
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _write_cache(cache: dict[str, dict[str, Any]], path: Path = CACHE_PATH) -> None:
+def _write_cache(cache: dict[str, dict[str, Any]], path: Path | None = None) -> None:
+    path = path or CACHE_PATH
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(cache, indent=2, sort_keys=True), encoding="utf-8")
     tmp.replace(path)  # atomic, so an interrupted run never corrupts the cache
 
 
-def build_geocache(*, refresh: bool = False, dry_run: bool = False, delay_s: float = 0.1) -> dict[str, dict[str, Any]]:
+def build_geocache(*, refresh: bool = False, dry_run: bool = False, backend: str = DEFAULT_BACKEND,
+                   delay_s: float | None = None) -> dict[str, dict[str, Any]]:
     lots = load_lots_from_csv()
     cache = _read_cache()
+    delay = DEFAULT_DELAY_S[backend] if delay_s is None else delay_s
 
-    key = (os.getenv("GOOGLE_MAPS_API_KEY") or "").strip()
-    if not dry_run and not key:
-        raise ValueError("Set GOOGLE_MAPS_API_KEY (or use --dry-run).")
+    if not dry_run and backend != "nominatim" and not (os.getenv("GOOGLE_MAPS_API_KEY") or "").strip():
+        raise ValueError("Set GOOGLE_MAPS_API_KEY (or use --backend nominatim / --dry-run).")
 
     todo = [p for p in sorted(lots) if refresh or cache.get(str(p), {}).get("status") != "ok"]
-    print(f"{len(lots)} lots in CSV, {len(lots) - len(todo)} already cached, {len(todo)} to fetch")
+    print(f"{len(lots)} lots in CSV, {len(lots) - len(todo)} already cached, {len(todo)} to fetch "
+          f"(backend={backend}, {delay:g}s between lots)")
 
+    api_errors = 0  # consecutive API-level failures (quota, auth, network); "no result" doesn't count
     for i, park in enumerate(todo, 1):
         info = lots[park]
         query = build_query(info["address"])
@@ -224,31 +336,47 @@ def build_geocache(*, refresh: bool = False, dry_run: bool = False, delay_s: flo
             print(f"CP{park}: {query}")
             continue
         entry: dict[str, Any] = {
-            "park_num": park,
-            "address": info["address"],
-            "query": query,
-            "spaces": info["spaces"],
+            "park_num": park, "address": info["address"], "query": query,
+            "spaces": info["spaces"], "backend": backend,
         }
         try:
-            hit = geocode_query(query, api_key=key)
+            hit = geocode_query(query, backend=backend)
             entry.update(hit)
             entry["status"] = "ok" if _in_toronto(hit["lat"], hit["lon"]) else "out_of_bounds"
+            api_errors = 0
+        except NoResultError as exc:
+            entry.update(lat=None, lon=None, status="failed", error=str(exc))
+            api_errors = 0
         except GeocodeError as exc:
             entry.update(lat=None, lon=None, status="failed", error=str(exc))
-        cache[str(park)] = entry
-        _write_cache(cache)  # save after every lot so the run is resumable
-        print(f"[{i}/{len(todo)}] CP{park}: {entry['status']}  {info['address']}")
-        time.sleep(delay_s)
+            api_errors += 1
+
+        # never replace a good cached result with a failure
+        if not (entry["status"] != "ok" and cache.get(str(park), {}).get("status") == "ok"):
+            cache[str(park)] = entry
+            _write_cache(cache)  # save after every lot so the run is resumable
+        print(f"[{i}/{len(todo)}] CP{park}: {entry['status']}  {info['address']}"
+              + (f"  <- {entry['error']}" if entry.get("error") else ""))
+
+        if api_errors >= MAX_CONSECUTIVE_API_ERRORS:
+            print(f"\nStopping: {api_errors} API errors in a row, so this is a quota/key/network problem, "
+                  f"not bad addresses.\nLast error: {entry['error']}\n"
+                  "Fix it (see the message above), then re-run; finished lots are kept and only the rest are retried.\n"
+                  "No Google quota? Try:  python geocache.py --backend nominatim")
+            return cache
+        time.sleep(delay)
 
     if not dry_run:
         bad = [p for p, e in cache.items() if e.get("status") != "ok"]
         if bad:
-            print(f"\n{len(bad)} lots need attention (add to ADDRESS_OVERRIDES and re-run): "
+            print(f"\n{len(bad)} lots need attention (check ADDRESS_OVERRIDES and re-run): "
                   + ", ".join(f"CP{p}" for p in sorted(bad, key=int)))
+        else:
+            print("\nAll lots geocoded.")
     return cache
 
 
-def load_geocache(path: Path = CACHE_PATH) -> dict[int, GeoEntry]:
+def load_geocache(path: Path | None = None) -> dict[int, GeoEntry]:
     """Load usable (status == ok) lots keyed by Car Park Number."""
     out: dict[int, GeoEntry] = {}
     for key, e in _read_cache(path).items():
@@ -289,5 +417,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--refresh", action="store_true", help="re-geocode lots that are already cached")
     ap.add_argument("--dry-run", action="store_true", help="print queries without calling the API")
+    ap.add_argument("--backend", choices=BACKENDS, default=DEFAULT_BACKEND)
+    ap.add_argument("--delay", type=float, default=None, help="seconds between lots (default depends on backend)")
     args = ap.parse_args()
-    build_geocache(refresh=args.refresh, dry_run=args.dry_run)
+    build_geocache(refresh=args.refresh, dry_run=args.dry_run, backend=args.backend, delay_s=args.delay)
